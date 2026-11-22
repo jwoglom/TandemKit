@@ -8,17 +8,10 @@ import XCTest
 
     private var manager: TandemPumpManager!
     private var delegate: MockPumpManagerDelegate!
-    private var delegateQueue: DispatchQueue!
-
-    override func setUp() {
-        super.setUp()
-        delegateQueue = DispatchQueue(label: "recall-alert-test")
-    }
 
     override func tearDown() {
         manager = nil
         delegate = nil
-        delegateQueue = nil
         super.tearDown()
     }
 
@@ -39,8 +32,7 @@ import XCTest
     private func attachHost() {
         delegate = delegate ?? MockPumpManagerDelegate()
         manager.pumpManagerDelegate = delegate
-        manager.delegateQueue = delegateQueue
-        delegateQueue.sync {}
+        manager.waitForDelegateCalls()
     }
 
     func testAManagerRestoredAtLaunchWithARecalledSavedSerialOwesTheAlert() throws {
