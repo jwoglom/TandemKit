@@ -260,6 +260,14 @@ host queue, so its state stays behind its lock.
   `getActivePumpEvents()` gives it as last reported, uncut and mutable (#556): leaving it out of a
   replacing batch deletes it for good in Loop. `getActivePumpEvents(endDate:)` ends the temp at the
   caller's own change, so its callers settle the pending change first.
+- Neither host keeps a dose's `description`, and Trio keeps no `title` for one, so the driver journals
+  every event it sends (`state.doseReportJournal`, persisted, in `debugDescription`), by `raw`: who
+  sent it (`live`, `historyPass`, `setupLoad`, `deletion`), what it was first and last sent as after
+  `HostDoseDates`, what that repaired, and for a history report the records it came from and how each
+  was dated (`HistoryRecordDates.dating(of:)`). A field log's 18 boluses from before shelf mode were
+  diagnosed by re-decoding raw packets; the journal names the record, its stamp and the clock change
+  added to it. Past `limit` the live path's oldest go first, since hosts save the whole state on every
+  update. Entries show the scheme and id, never the pump serial in `raw`.
 
 ### Deleting the pump manager
 - `delete()` sends one replacing batch that finalizes every held dose before

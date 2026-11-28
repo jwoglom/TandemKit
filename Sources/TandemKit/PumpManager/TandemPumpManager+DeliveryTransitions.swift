@@ -406,7 +406,7 @@ extension TandemPumpManager {
         return scheduled
     }
 
-    func emitHistoryReports(_ batch: HistoryReportBatch) {
+    func emitHistoryReports(_ batch: HistoryReportBatch, source: DoseReportJournal.Source = .live) {
         var events = batch.events
         if batch.replacesHeldTemp {
             let reported = Set(events.map(\.raw))
@@ -414,7 +414,7 @@ extension TandemPumpManager {
         }
         events.sort { $0.date < $1.date }
         if !events.isEmpty {
-            emitPumpEvents(events, replacePendingEvents: batch.replacesHeldTemp)
+            emitPumpEvents(events, replacePendingEvents: batch.replacesHeldTemp, source: source)
         }
         notifyDelegateStateUpdated()
         // A pass reports its boluses after this; `reportHistoryDoses` releases once it has.

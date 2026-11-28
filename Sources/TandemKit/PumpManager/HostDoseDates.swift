@@ -64,11 +64,12 @@ enum HostDoseDates {
 }
 
 extension TandemPumpManager {
-    func withDatesTheHostCanStore(_ events: [NewPumpEvent]) -> [NewPumpEvent] {
+    /// Each event with dates the host can store, and what was repaired in it.
+    func withDatesTheHostCanStore(_ events: [NewPumpEvent]) -> [(event: NewPumpEvent, repair: String?)] {
         events.map { event in
-            guard let (repaired, problem) = HostDoseDates.repaired(event, now: now) else { return event }
+            guard let (repaired, problem) = HostDoseDates.repaired(event, now: now) else { return (event, nil) }
             logger.error("Misdated \(event.dose?.type.rawValue ?? "event") \(event.raw.hexadecimalString) \(problem); sent as \(repaired.dose?.startDate ?? repaired.date) to \(repaired.dose?.endDate ?? repaired.date)")
-            return repaired
+            return (repaired, problem)
         }
     }
 }

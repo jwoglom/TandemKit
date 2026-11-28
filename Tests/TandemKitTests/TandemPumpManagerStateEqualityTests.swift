@@ -83,6 +83,7 @@ final class TandemPumpManagerStateEqualityTests: XCTestCase {
             ("pumpClockAnchors", { $0.pumpClockAnchors.record(PumpClockAnchor(sequenceNum: 9000, pumpTimeSec: 600_000_000, phoneDate: later), pumpSerial: 1) }),
             ("heldHistory", { $0.heldHistory.update(examined: [], held: [Data([0x30]): 0], now: later) }),
             ("bolusReportLedger", { $0.bolusReportLedger.markFinalized(raw: Data([0x20, 0x04]), units: 1) }),
+            ("doseReportJournal", { $0.doseReportJournal.record(NewPumpEvent.pumpAdded(date: later), source: .live, at: later) }),
             ("reportedBasal", { $0.reportedBasal.prune(now: later.addingTimeInterval(.days(3))) }),
             ("reportedBasal.reconciledThrough", { $0.reportedBasal.reconcile(through: 5000) }),
             ("lastTempRateEventRaw", { $0.lastTempRateEventRaw = nil }),

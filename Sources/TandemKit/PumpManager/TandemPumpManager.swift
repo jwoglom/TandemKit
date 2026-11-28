@@ -2289,7 +2289,7 @@ public class TandemPumpManager: PumpManager, Pluggable {
 
         logger.info("Pump manager deactivating; reporting \(events.count) held dose event(s) finalized")
         notifyDelegateStateUpdated()
-        emitPumpEvents((events + [removed].compactMap { $0 }).sorted { $0.date < $1.date })
+        emitPumpEvents((events + [removed].compactMap { $0 }).sorted { $0.date < $1.date }, source: .deletion)
     }
 
     /// Called by whichever connect brought the session up. The pump's qualifying events are lost while
@@ -3065,13 +3065,15 @@ extension TandemPumpManager {
         return events.filter { seen.insert($0.raw).inserted }
     }
 
-    func emitPumpEvents(_ events: [NewPumpEvent], replacePendingEvents: Bool = true) {
+    func emitPumpEvents(_ events: [NewPumpEvent], replacePendingEvents: Bool = true, source: DoseReportJournal.Source = .live) {
         var events = events
         if replacePendingEvents {
             let reported = Set(events.map(\.raw))
             events += inProgressBolusEvents().filter { !reported.contains($0.raw) }
         }
-        events = withDatesTheHostCanStore(events)
+        let checked = withDatesTheHostCanStore(events)
+        events = checked.map(\.event)
+        journal(checked, source: source)
 
         for event in events {
             guard let dose = event.dose, dose.type == .bolus, !dose.isMutable else {

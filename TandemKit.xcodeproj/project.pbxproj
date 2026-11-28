@@ -573,6 +573,7 @@
 		439CBFF9E9CD8270279249C1 /* LoadStatusResponseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 669823B045668E75EF94758E /* LoadStatusResponseTests.swift */; };
 		439D6B80FF42C58C738A061A /* BleDailyConnectionsHistoryLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF368CE0B7F306BF3111D9EA /* BleDailyConnectionsHistoryLogTests.swift */; };
 		43E1F769E5ADF27220D9F079 /* FillTubingStateStreamResponseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82724DD1CC0AFC0C96710358 /* FillTubingStateStreamResponseTests.swift */; };
+		43FB582C67470F17B485E7A6 /* TandemPumpManager+DoseReportJournal.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2A598F097717480BF88989E /* TandemPumpManager+DoseReportJournal.swift */; };
 		44E8B3913441E78372C68624 /* StartDexcomG6SensorSessionRequestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E739EE4649C36E197CD6A404 /* StartDexcomG6SensorSessionRequestTests.swift */; };
 		45439712E6B8516F44C04BC9 /* DismissNotificationResponseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1583B2E755D178E7F3FEEFCE /* DismissNotificationResponseTests.swift */; };
 		45544AAD2BD473664D1D5484 /* TrioBolusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84FAF150F896D35B580FA3FC /* TrioBolusTests.swift */; };
@@ -668,6 +669,7 @@
 		6C4B2780F81A4C163AF929F5 /* HeldHistoryLedgerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E2AFF4D1F923F9C5184B388 /* HeldHistoryLedgerTests.swift */; };
 		6C93F35FA8A7923CD6993846 /* SetModesRequestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94118ABC5C1BC7EB0F1B6A1C /* SetModesRequestTests.swift */; };
 		6CB3CBB22E930315F29C6059 /* CurrentBolusStatusResponseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15C1EE17CD8A0EF3D83C390F /* CurrentBolusStatusResponseTests.swift */; };
+		6CDAF7CA56EAFD0AAFECFB48 /* DoseReportJournal.swift in Sources */ = {isa = PBXBuildFile; fileRef = B22004090F58729030D35931 /* DoseReportJournal.swift */; };
 		6CEB3F0EA87F89B6900D2362 /* TempAdjustmentActivatedHistoryLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 213B8ECF3FBD37E5DE937A90 /* TempAdjustmentActivatedHistoryLog.swift */; };
 		6D2B29CBDAE721C9219E13CD /* TandemKitPumpInformationViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 351CBC0FF529CBFA8410B4FF /* TandemKitPumpInformationViewModelTests.swift */; };
 		6DC563EF1968EC339DD54400 /* TempBasalRateRoundingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A743B3203101D88FDCF0D05A /* TempBasalRateRoundingTests.swift */; };
@@ -1045,6 +1047,7 @@
 		F18F05C97F10D73D861D76CB /* TandemPumpManagerStateEqualityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96070F992864409AD899317D /* TandemPumpManagerStateEqualityTests.swift */; };
 		F286DC0D0824F084257FB101 /* AlertStatusResponseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 232CF5C15227F671CA18CDCF /* AlertStatusResponseTests.swift */; };
 		F2D65F26EDA114FA2FA28281 /* ChargingStartedHistoryLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA546976207922D8330D88BD /* ChargingStartedHistoryLog.swift */; };
+		F2DE0971FB7C18782FABEAE9 /* DoseReportJournalTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2356D6353E39C4C2621BDBF4 /* DoseReportJournalTests.swift */; };
 		F305C4476A86408FF0457ABD /* HmacSha1Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD3509583F7A488A5586F9BF /* HmacSha1Tests.swift */; };
 		F3853457A2733CBB87FD000E /* ConformanceTestCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1E993518C0B561437B8511E /* ConformanceTestCase.swift */; };
 		F406BCFE83261AB007D8A241 /* TandemFeatureFlags.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8175621D35BEE300BB899038 /* TandemFeatureFlags.swift */; };
@@ -1260,6 +1263,7 @@
 		232C049100E2DE02F31D3E51 /* VersionsAHistoryLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VersionsAHistoryLog.swift; sourceTree = "<group>"; };
 		232CF5C15227F671CA18CDCF /* AlertStatusResponseTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AlertStatusResponseTests.swift; sourceTree = "<group>"; };
 		23414B31E8BBD1EF93CF7BA6 /* TrioDoseStoreOracle.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TrioDoseStoreOracle.swift; sourceTree = "<group>"; };
+		2356D6353E39C4C2621BDBF4 /* DoseReportJournalTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DoseReportJournalTests.swift; sourceTree = "<group>"; };
 		2368E641481AE11D7C2FA5EB /* AlertRoutingTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AlertRoutingTests.swift; sourceTree = "<group>"; };
 		23996F1FDFA45485DD43C284 /* TandemPumpCapabilities.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TandemPumpCapabilities.swift; sourceTree = "<group>"; };
 		23BB8E81108C80EC699BA2B9 /* BleDailyConnectionsHistoryLog.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BleDailyConnectionsHistoryLog.swift; sourceTree = "<group>"; };
@@ -1896,6 +1900,7 @@
 		A1B2C3D4E5F60718293A4B5C /* TandemKitG6SetupViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TandemKitG6SetupViewModel.swift; sourceTree = "<group>"; };
 		A1BD6B7721114EC52F77F38F /* PairingIntegrationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PairingIntegrationTests.swift; sourceTree = "<group>"; };
 		A1CB2785119BF97C49E551D6 /* Jpake3SessionKeyRequestTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Jpake3SessionKeyRequestTests.swift; sourceTree = "<group>"; };
+		A2A598F097717480BF88989E /* TandemPumpManager+DoseReportJournal.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "TandemPumpManager+DoseReportJournal.swift"; sourceTree = "<group>"; };
 		A32DAB8D37E2B169FC5DB908 /* DisconnectPumpResponseTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DisconnectPumpResponseTests.swift; sourceTree = "<group>"; };
 		A3532C0E9DC1CF36413F4823 /* LoopCartridgeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LoopCartridgeTests.swift; sourceTree = "<group>"; };
 		A428651364078E1B6611205E /* PumpRequestResponsePairingTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PumpRequestResponsePairingTests.swift; sourceTree = "<group>"; };
@@ -1949,6 +1954,7 @@
 		B1356FB43A6D8C0DA9F7F1F3 /* TandemPumpManagerStateAlertTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TandemPumpManagerStateAlertTests.swift; sourceTree = "<group>"; };
 		B14A0D82BF4709C0311ACFC9 /* DeleteIDPResponseTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DeleteIDPResponseTests.swift; sourceTree = "<group>"; };
 		B17B5F19BB584A6491E48275 /* TandemKitFillTubingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TandemKitFillTubingView.swift; sourceTree = "<group>"; };
+		B22004090F58729030D35931 /* DoseReportJournal.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DoseReportJournal.swift; sourceTree = "<group>"; };
 		B27AEA9EADF4DEEE18B1EF27 /* TempRateCompletedHistoryLogTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TempRateCompletedHistoryLogTests.swift; sourceTree = "<group>"; };
 		B27EC2418600F730B25A7359 /* BolusActivatedHistoryLogTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BolusActivatedHistoryLogTests.swift; sourceTree = "<group>"; };
 		B30980C90587EC044C3F177D /* BatteryEstimateUpdateHistoryLogTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BatteryEstimateUpdateHistoryLogTests.swift; sourceTree = "<group>"; };
@@ -2355,6 +2361,7 @@
 				21B382C552E0D4181F8E0605 /* TandemPumpManager+ManualTempBasal.swift */,
 				9AC809CEFE99144264D26C1D /* ManualTempBasalForm.swift */,
 				40AA377E479916F9834104AF /* TandemPumpManager+PumpClockAnchors.swift */,
+				A2A598F097717480BF88989E /* TandemPumpManager+DoseReportJournal.swift */,
 			);
 			path = PumpManager;
 			sourceTree = "<group>";
@@ -3506,6 +3513,7 @@
 				7E2AFF4D1F923F9C5184B388 /* HeldHistoryLedgerTests.swift */,
 				8CEAC25E314B1C8A01DCDCD4 /* HistoryRecordPlacementTests.swift */,
 				E0E5A5BFF4273C899E782536 /* PumpClockAnchorsTests.swift */,
+				2356D6353E39C4C2621BDBF4 /* DoseReportJournalTests.swift */,
 			);
 			name = TandemKitTests;
 			path = Tests/TandemKitTests;
@@ -3608,6 +3616,7 @@
 				5841763FAB23E4E6536158B4 /* ReconciliationLog.swift */,
 				D6DB9E2450DDD452FB6E7192 /* HeldHistoryLedger.swift */,
 				CD9D17A800C3BC11E3B3A997 /* PumpClockAnchors.swift */,
+				B22004090F58729030D35931 /* DoseReportJournal.swift */,
 			);
 			name = History;
 			path = History;
@@ -4587,6 +4596,8 @@
 				DC46252AA0E33773F7E4F09D /* HeldHistoryLedger.swift in Sources */,
 				DB877447F8A112B8D47DDDE2 /* PumpClockAnchors.swift in Sources */,
 				607004E00E294259E3851E8D /* TandemPumpManager+PumpClockAnchors.swift in Sources */,
+				6CDAF7CA56EAFD0AAFECFB48 /* DoseReportJournal.swift in Sources */,
+				43FB582C67470F17B485E7A6 /* TandemPumpManager+DoseReportJournal.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -5035,6 +5046,7 @@
 				6C4B2780F81A4C163AF929F5 /* HeldHistoryLedgerTests.swift in Sources */,
 				D73988DDA7101858DDD4B350 /* HistoryRecordPlacementTests.swift in Sources */,
 				470A4E6E6A07BD167D1734EF /* PumpClockAnchorsTests.swift in Sources */,
+				F2DE0971FB7C18782FABEAE9 /* DoseReportJournalTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

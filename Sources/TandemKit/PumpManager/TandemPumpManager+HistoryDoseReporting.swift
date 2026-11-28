@@ -27,7 +27,7 @@ extension TandemPumpManager {
             var batch = self.reportHistoryDeliveryTransitions(after: outcome, pumpSerial: serial)
             self.reconciliationLog.current?.transitionsReported = batch.events.count
             self.reconcileBasalHistory(after: outcome, pumpSerial: serial, into: &batch)
-            self.emitHistoryReports(batch)
+            self.emitHistoryReports(batch, source: self.historyReportSource)
             if self.state.featureFlags.historyDoseReporting, let covered = outcome.reportableRange {
                 self.reportHistoryBoluses(in: covered, pumpSerial: serial, floor: outcome.emitFloor, now: now)
             }
@@ -37,6 +37,13 @@ extension TandemPumpManager {
                 self.releaseHistoryWaiters()
             }
         }
+    }
+
+    var historyReportSource: DoseReportJournal.Source {
+        if case .loaded(through: nil, _) = state.historyBeforePairing {
+            return .setupLoad
+        }
+        return .historyPass
     }
 
     func reportHistoryBoluses(
@@ -128,9 +135,9 @@ extension TandemPumpManager {
         // Loop keeps a stored PumpEvent row over a non-replacing report with its raw, so finalizing
         // a dose the host holds as mutable takes a replacing batch (#452).
         if finalizesHeldDose {
-            emitPumpEvents(getActivePumpEvents() + sorted)
+            emitPumpEvents(getActivePumpEvents() + sorted, source: historyReportSource)
         } else {
-            emitPumpEvents(sorted, replacePendingEvents: false)
+            emitPumpEvents(sorted, replacePendingEvents: false, source: historyReportSource)
         }
         notifyDelegateStateUpdated()
     }

@@ -72,6 +72,7 @@ public struct TandemPumpManagerState: RawRepresentable, Equatable, CustomDebugSt
     /// History events no pass could date, which the host has not been told of.
     public var heldHistory = HeldHistoryLedger()
     public var bolusReportLedger = BolusReportLedger(trackingSince: Date())
+    public var doseReportJournal = DoseReportJournal()
     public var reportedBasal = ReportedBasalLedger(trackingSince: Date())
     /// The last temp basal `raw` minted from the pump's `tempRateId`; see `tempBasalEventRaw`.
     public var lastTempRateEventRaw: Data?
@@ -226,6 +227,7 @@ public struct TandemPumpManagerState: RawRepresentable, Equatable, CustomDebugSt
               lhs.pumpClockAnchors == rhs.pumpClockAnchors,
               lhs.heldHistory == rhs.heldHistory,
               lhs.bolusReportLedger == rhs.bolusReportLedger,
+              lhs.doseReportJournal == rhs.doseReportJournal,
               lhs.reportedBasal == rhs.reportedBasal,
               lhs.lastTempRateEventRaw == rhs.lastTempRateEventRaw,
               lhs.lastBolusEventRaw == rhs.lastBolusEventRaw,
@@ -398,6 +400,7 @@ public struct TandemPumpManagerState: RawRepresentable, Equatable, CustomDebugSt
         historyBeforePairing = (rawValue["historyBeforePairing"] as? HistoryBeforePairing.RawValue).flatMap(HistoryBeforePairing.init(rawValue:)) ?? .read
         pumpClockAnchors = (rawValue["pumpClockAnchors"] as? PumpClockAnchors.RawValue).flatMap(PumpClockAnchors.init(rawValue:)) ?? PumpClockAnchors()
         heldHistory = (rawValue["heldHistory"] as? HeldHistoryLedger.RawValue).flatMap(HeldHistoryLedger.init(rawValue:)) ?? HeldHistoryLedger()
+        doseReportJournal = (rawValue["doseReportJournal"] as? Data).flatMap(DoseReportJournal.init(rawValue:)) ?? DoseReportJournal()
 
         if let ledgerRaw = rawValue["bolusReportLedger"] as? BolusReportLedger.RawValue,
            let ledger = BolusReportLedger(rawValue: ledgerRaw)
@@ -641,6 +644,7 @@ public struct TandemPumpManagerState: RawRepresentable, Equatable, CustomDebugSt
         raw["heldHistory"] = heldHistory.rawValue
 
         raw["bolusReportLedger"] = bolusReportLedger.rawValue
+        raw["doseReportJournal"] = doseReportJournal.rawValue
         raw["reportedBasal"] = reportedBasal.rawValue
         raw["lastTempRateEventRaw"] = lastTempRateEventRaw
         raw["lastBolusEventRaw"] = lastBolusEventRaw
@@ -761,6 +765,7 @@ public struct TandemPumpManagerState: RawRepresentable, Equatable, CustomDebugSt
             lines.append("* historyBackfill: nil")
         }
         lines += debugSection("bolusReportLedger", bolusReportLedger.debugFields)
+        lines += debugSection("doseReportJournal", doseReportJournal.debugFields)
         lines += debugSection("reportedBasal", reportedBasal.debugFields)
         lines.append("* lastTempRateEventRaw: \(lastTempRateEventRaw?.hexadecimalString ?? "nil")")
         lines.append("* lastBolusEventRaw: \(lastBolusEventRaw?.hexadecimalString ?? "nil")")
@@ -1112,6 +1117,16 @@ extension BolusReportLedger {
             "  * bolusId \($0.bolusId) started \($0.startDate), holds the boundary at \($0.holdsBoundaryAt)"
         }
         return fields
+    }
+}
+
+extension DoseReportJournal {
+    /// Every report not from the live path, and the last few that are: the live path logs its own.
+    var debugFields: [String] {
+        guard !entries.isEmpty else { return ["* entries: none"] }
+        let shown = entries.enumerated().filter { $0.offset >= entries.count - debugRecentRowCount || $0.element.source != .live || !$0.element.repairs.isEmpty }
+        return ["* entries: \(entries.count); every one not live, and the last \(debugRecentRowCount):"]
+            + shown.map { "  * \($0.element.summary)" }
     }
 }
 

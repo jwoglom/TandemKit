@@ -216,49 +216,84 @@ struct HistoryRecordDates {
     /// On the clock of the anchor above the record or of the one below; where the pump's own records do not
     /// explain how the two differ, on whichever puts it between them. Nil through `undatableThroughSequenceNum`.
     func placement(pumpTimeSec: UInt32, sequenceNum: UInt32) -> Placement? {
+        resolved(pumpTimeSec: pumpTimeSec, sequenceNum: sequenceNum)?.placement
+    }
+
+    /// Nil through `undatableThroughSequenceNum`.
+    func dating(of log: HistoryLog) -> DoseReportJournal.Dating? {
+        guard let resolved = resolved(pumpTimeSec: log.pumpTimeSec, sequenceNum: log.sequenceNum) else {
+            return nil
+        }
+        if case .held = resolved.placement {
+            return .held
+        }
+        return resolved.basis
+    }
+
+    func journalRecord(of log: HistoryLog) -> DoseReportJournal.Record {
+        DoseReportJournal.Record(
+            sequenceNum: log.sequenceNum,
+            type: HistoryLogExport.typeName(log).replacingOccurrences(of: "HistoryLog", with: ""),
+            pumpTimeSec: log.pumpTimeSec,
+            date: date(of: log),
+            dating: dating(of: log)
+        )
+    }
+
+    private func resolved(pumpTimeSec: UInt32, sequenceNum: UInt32) -> (placement: Placement, basis: DoseReportJournal.Dating)? {
         guard reconciler.isDatable(sequenceNum: sequenceNum) else {
             return nil
         }
         let upper = anchors.first { $0.sequenceNum >= sequenceNum }
         let lower = anchors.last { $0.sequenceNum < sequenceNum }
-        let byUpper = upper.map { anchor -> Date in
-            let carried = Int(pumpTimeSec) + reconciler.recordedDeltaSec(after: sequenceNum, through: anchor.sequenceNum)
-            return anchor.phoneDate.addingTimeInterval(TimeInterval(carried - Int(anchor.pumpTimeSec)))
+        typealias Candidate = (date: Date, basis: DoseReportJournal.Dating)
+        let byUpper = upper.map { anchor -> Candidate in
+            let changeSec = reconciler.recordedDeltaSec(after: sequenceNum, through: anchor.sequenceNum)
+            let date = anchor.phoneDate.addingTimeInterval(TimeInterval(Int(pumpTimeSec) + changeSec - Int(anchor.pumpTimeSec)))
+            return (date, .anchor(sequenceNum: anchor.sequenceNum, clockChangeSec: changeSec))
         }
-        let byLower = lower.map { anchor -> Date in
-            let carriedBack = Int(pumpTimeSec) - reconciler.recordedDeltaSec(after: anchor.sequenceNum, through: sequenceNum)
-            return anchor.phoneDate.addingTimeInterval(TimeInterval(carriedBack - Int(anchor.pumpTimeSec)))
+        let byLower = lower.map { anchor -> Candidate in
+            let changeSec = -reconciler.recordedDeltaSec(after: anchor.sequenceNum, through: sequenceNum)
+            let date = anchor.phoneDate.addingTimeInterval(TimeInterval(Int(pumpTimeSec) + changeSec - Int(anchor.pumpTimeSec)))
+            return (date, .anchor(sequenceNum: anchor.sequenceNum, clockChangeSec: changeSec))
         }
 
         let notAfter = upper?.phoneDate ?? now
         let latest = notAfter?.addingTimeInterval(Self.tolerance) ?? .distantFuture
         let held = Placement.held(notAfter: notAfter ?? .distantFuture)
-        func placed(_ date: Date) -> Placement {
-            date <= latest ? .dated(date) : held
+        func placed(_ candidate: Candidate) -> (Placement, DoseReportJournal.Dating) {
+            (candidate.date <= latest ? .dated(candidate.date) : held, candidate.basis)
         }
 
         switch (byUpper, byLower) {
         case (nil, nil):
-            return placed(pumpDate(pumpTimeSec: pumpTimeSec, sequenceNum: sequenceNum).map(hostDate) ?? .distantPast)
-        case let (date?, nil), let (nil, date?):
-            return placed(date)
+            guard let pumpDate = pumpDate(pumpTimeSec: pumpTimeSec, sequenceNum: sequenceNum) else {
+                return (.dated(.distantPast), .clockOffset(offsetSec: 0, clockChangeSec: 0))
+            }
+            let date = hostDate(pumpDate)
+            let changeSec = reconciler.recordedDeltaSec(after: sequenceNum, through: .max)
+            return placed((date, .clockOffset(offsetSec: pumpDate.timeIntervalSince(date), clockChangeSec: changeSec)))
+        case let (candidate?, nil), let (nil, candidate?):
+            return placed(candidate)
         case let (byUpper?, byLower?):
-            let apart = abs(byUpper.timeIntervalSince(byLower))
+            let apart = abs(byUpper.date.timeIntervalSince(byLower.date))
             guard apart > Self.tolerance, let lower else {
                 return placed(byUpper)
             }
             // Only between two clocks: a stamp before the anchor below it on one clock is just an early stamp.
             let earliest = lower.phoneDate.addingTimeInterval(-Self.tolerance)
-            switch (earliest <= byUpper && byUpper <= latest, earliest <= byLower && byLower <= latest) {
+            switch (earliest <= byUpper.date && byUpper.date <= latest, earliest <= byLower.date && byLower.date <= latest) {
             case (true, false):
-                return .dated(byUpper)
+                return (.dated(byUpper.date), byUpper.basis)
             case (false, true):
-                return .dated(byLower)
+                return (.dated(byLower.date), byLower.basis)
             case (true, true):
                 // The later date counts more of its insulin as still acting; further apart, neither is safe to pick.
-                return apart <= Self.ambiguityLimit ? .dated(max(byUpper, byLower)) : held
+                guard apart <= Self.ambiguityLimit else { return (held, byUpper.basis) }
+                let later = byUpper.date >= byLower.date ? byUpper : byLower
+                return (.dated(later.date), later.basis)
             case (false, false):
-                return held
+                return (held, byUpper.basis)
             }
         }
     }

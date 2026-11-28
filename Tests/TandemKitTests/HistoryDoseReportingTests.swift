@@ -920,6 +920,41 @@ import XCTest
         XCTAssertEqual(dose.startDate.timeIntervalSince(now), -286, accuracy: 2)
     }
 
+    func testAPumpBolusFromHistoryIsJournaledWithTheRecordsItWasDatedByTheClockOffset() throws {
+        setPumpClock(ahead: 3 * 3600)
+        let logs = pumpBolus(76, firstSequenceNum: 900)
+
+        report(logs)
+
+        let entry = try XCTUnwrap(manager.state.doseReportJournal.entry(raw: HistoryLogSyncIdentifier.bolus(pumpSerial: serial, bolusId: 76)))
+        XCTAssertEqual(entry.source, .historyPass)
+        XCTAssertEqual(entry.records.map(\.sequenceNum), [901, 903])
+        XCTAssertEqual(entry.records.map(\.type), ["BolusActivated", "BolusCompleted"])
+        XCTAssertEqual(entry.records.first?.date, pumpDate(logs[1]).addingTimeInterval(-.hours(3)))
+        guard case let .clockOffset(offsetSec, clockChangeSec)? = entry.records.first?.dating else {
+            return XCTFail("\(String(describing: entry.records.first?.dating))")
+        }
+        XCTAssertEqual(offsetSec, 3 * 3600, accuracy: 2)
+        XCTAssertEqual(clockChangeSec, 0)
+    }
+
+    func testAPumpBolusFromHistoryIsJournaledWithTheAnchorAndClockChangeThatDatedIt() throws {
+        let given = pumpBolus(77, firstSequenceNum: 900)
+        let setBack = TimeChangedHistoryLog(pumpTimeSec: nowPumpTimeSec - 3700, sequenceNum: 905, timePrior: 7_200_000, timeAfter: 3_600_000, rawRTC: 0)
+        manager.state.pumpClockAnchors.record(anchor(910, pumpAhead: -3600), pumpSerial: Self.pumpSerial)
+
+        report(given + [setBack])
+
+        let dose = try XCTUnwrap(reportedBolus(77)?.dose)
+        XCTAssertEqual(dose.startDate.timeIntervalSince(now), -286, accuracy: 2)
+        let entry = try XCTUnwrap(manager.state.doseReportJournal.entry(raw: HistoryLogSyncIdentifier.bolus(pumpSerial: serial, bolusId: 77)))
+        XCTAssertEqual(entry.records.map(\.dating), [
+            .anchor(sequenceNum: 910, clockChangeSec: -3600),
+            .anchor(sequenceNum: 910, clockChangeSec: -3600)
+        ])
+        XCTAssertEqual(manager.state.doseReportJournal.entries.count, 1)
+    }
+
     func testAHistoryBolusStampedAheadOfThePumpsClockIsHeldNotReported() {
         // Stamped two hours ahead of a pump clock the manager reads as matching the phone's.
         pumpClockAhead = 7200
