@@ -816,6 +816,7 @@
 		9CE1CD62CCC7D571A4D1F989 /* ReconciliationLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6B70B2BA30A6497DFB94D70 /* ReconciliationLogTests.swift */; };
 		9DAD7C8FD4F7270E999611AC /* TandemKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1AAA186E2D2B1E060061C043 /* TandemKit.framework */; };
 		9DCBA0D0852ECB32EFD805E1 /* TimeSinceResetRequestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 882404A209CA7E8ECAF08625 /* TimeSinceResetRequestTests.swift */; };
+		9E0843BCFFB7CA84F1B55502 /* CgmCalibrationGxHistoryLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF128102267A2F55C721D30E /* CgmCalibrationGxHistoryLogTests.swift */; };
 		9E10EA008C98D0F6AEA37EB5 /* PairingFailureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E32766770D1FD5F25F22E38E /* PairingFailureTests.swift */; };
 		9E2EDB21D0A50F7327D0848C /* ErrorResponseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D69BD06D8B9BB927485C85A /* ErrorResponseTests.swift */; };
 		9E65EDDD032E79DF2FF62A83 /* VirtualCoreBluetoothTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDC211D7F096479502741EB8 /* VirtualCoreBluetoothTests.swift */; };
@@ -2037,6 +2038,7 @@
 		CE7860B2705A857C3621EE1C /* MobiAppGraphicTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MobiAppGraphicTests.swift; sourceTree = "<group>"; };
 		CECB5FD59910C01656D53925 /* ResumePumpingRequestTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ResumePumpingRequestTests.swift; sourceTree = "<group>"; };
 		CECBA417D5B73043EC4F515F /* TandemPumpManagerDebugDescriptionTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TandemPumpManagerDebugDescriptionTests.swift; sourceTree = "<group>"; };
+		CF128102267A2F55C721D30E /* CgmCalibrationGxHistoryLogTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CgmCalibrationGxHistoryLogTests.swift; sourceTree = "<group>"; };
 		CFB80029EE72FFB9B1632897 /* Jpake4KeyConfirmationRequestTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Jpake4KeyConfirmationRequestTests.swift; sourceTree = "<group>"; };
 		CFE803C3954F92E3F5ED371F /* InitiateBolusRequestMsg3HistoryLogTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = InitiateBolusRequestMsg3HistoryLogTests.swift; sourceTree = "<group>"; };
 		D01174C3C73D2848D2254AA7 /* VirtualCoreBluetooth.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VirtualCoreBluetooth.swift; sourceTree = "<group>"; };
@@ -3771,6 +3773,7 @@
 				A023B4F2DF8358478582BF21 /* DateChangeHistoryLogTests.swift */,
 				203BF616942D3528E150F1D8 /* BolexCompletedHistoryLogTests.swift */,
 				D2EAE65A1B4D1546027D7554 /* ArmInitHistoryLogTests.swift */,
+				CF128102267A2F55C721D30E /* CgmCalibrationGxHistoryLogTests.swift */,
 			);
 			name = HistoryLog;
 			path = HistoryLog;
@@ -5035,6 +5038,7 @@
 				6C4B2780F81A4C163AF929F5 /* HeldHistoryLedgerTests.swift in Sources */,
 				D73988DDA7101858DDD4B350 /* HistoryRecordPlacementTests.swift in Sources */,
 				470A4E6E6A07BD167D1734EF /* PumpClockAnchorsTests.swift in Sources */,
+				9E0843BCFFB7CA84F1B55502 /* CgmCalibrationGxHistoryLogTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

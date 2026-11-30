@@ -4,26 +4,26 @@ import Foundation
 public class CgmCalibrationGxHistoryLog: HistoryLog {
     public static let typeId = 210
 
-    public let value: Int
+    public let value: UInt32
 
     public required init(cargo: Data) {
-        value = Bytes.readShort(cargo, 10)
+        value = Bytes.readUint32(cargo, 10)
         super.init(cargo: cargo)
     }
 
-    public init(pumpTimeSec: UInt32, sequenceNum: UInt32, value: Int) {
+    public init(pumpTimeSec: UInt32, sequenceNum: UInt32, value: UInt32) {
         let payload = CgmCalibrationGxHistoryLog.buildCargo(pumpTimeSec: pumpTimeSec, sequenceNum: sequenceNum, value: value)
         self.value = value
         super.init(cargo: payload)
     }
 
-    public static func buildCargo(pumpTimeSec: UInt32, sequenceNum: UInt32, value: Int) -> Data {
+    public static func buildCargo(pumpTimeSec: UInt32, sequenceNum: UInt32, value: UInt32) -> Data {
         HistoryLog.fillCargo(
             Bytes.combine(
                 HistoryLog.typeIdBytes(typeId),
                 Bytes.toUint32(pumpTimeSec),
                 Bytes.toUint32(sequenceNum),
-                Bytes.firstTwoBytesLittleEndian(value)
+                Bytes.toUint32(value)
             )
         )
     }
