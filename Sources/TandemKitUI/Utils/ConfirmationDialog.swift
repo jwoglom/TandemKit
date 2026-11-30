@@ -16,9 +16,10 @@ import SwiftUI
 /// problem, not just a layout one.
 struct ConfirmationDialogContent {
     struct Action {
+        /// An alert drops any styling on a button's label; only the role reaches UIKit, so a button
+        /// is made to stand out with `destructive`, never by styling its title.
         let title: Text
         let role: ButtonRole?
-        var isPreferred = false
         let action: () -> Void
 
         static func destructive(_ title: Text, action: @escaping () -> Void) -> Action {
@@ -27,12 +28,6 @@ struct ConfirmationDialogContent {
 
         static func standard(_ title: Text, action: @escaping () -> Void) -> Action {
             Action(title: title, role: nil, action: action)
-        }
-
-        /// The alert's preferred action, which iOS emphasizes over the cancel button it would
-        /// otherwise emphasize.
-        static func primary(_ title: Text, action: @escaping () -> Void) -> Action {
-            Action(title: title, role: nil, isPreferred: true, action: action)
         }
 
         /// SwiftUI moves the cancel-role button to the bottom of the dialog regardless
@@ -48,25 +43,12 @@ struct ConfirmationDialogContent {
 }
 
 @ViewBuilder
-private func alertButton(for action: ConfirmationDialogContent.Action) -> some View {
-    // An alert takes its preferred action from the default-action shortcut; `Alert.Button`
-    // has no way to set one, which is why this isn't built on `Alert`.
-    if action.isPreferred {
-        // Unset, the label took the app tint, unreadable on the preferred button's blue fill.
-        Button(role: action.role, action: action.action) { action.title.foregroundStyle(.white) }
-            .keyboardShortcut(.defaultAction)
-    } else {
-        Button(role: action.role, action: action.action) { action.title }
-    }
-}
-
-@ViewBuilder
 private func alertButtons(for dialog: ConfirmationDialogContent) -> some View {
     if let action = dialog.actions.first(where: { $0.role != .cancel }) {
-        alertButton(for: action)
+        Button(role: action.role, action: action.action) { action.title }
     }
     if let cancelAction = dialog.actions.first(where: { $0.role == .cancel }) {
-        alertButton(for: cancelAction)
+        Button(role: cancelAction.role, action: cancelAction.action) { cancelAction.title }
     }
 }
 

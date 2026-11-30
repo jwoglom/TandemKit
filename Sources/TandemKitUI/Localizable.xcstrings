@@ -4459,17 +4459,6 @@
     "Resume" : {
 
     },
-    "Resume delivery" : {
-      "comment" : "Confirm button",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resume delivery"
-          }
-        }
-      }
-    },
     "Resume Delivery" : {
 
     },
@@ -5743,13 +5732,13 @@
         }
       }
     },
-    "The tubing fill is complete. The pump will attempt to exit fill mode." : {
-      "comment" : "Action sheet message",
+    "The tubing fill is complete, but cannula has not been filled. This will restart insulin delivery." : {
+      "comment" : "Confirmation dialog message",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The tubing fill is complete. The pump will attempt to exit fill mode."
+            "value" : "The tubing fill is complete, but cannula has not been filled. This will restart insulin delivery."
           }
         }
       }
