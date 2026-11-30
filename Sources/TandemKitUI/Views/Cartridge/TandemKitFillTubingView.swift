@@ -480,11 +480,11 @@ struct TandemKitFillTubingView: View {
         ConfirmationDialogContent(
             title: Text("Resume insulin delivery?", comment: "Confirmation dialog title"),
             message: Text(
-                "The tubing fill is complete. The pump will attempt to exit fill mode.",
+                "The tubing fill is complete, but cannula has not been filled. This will restart insulin delivery.",
                 comment: "Confirmation dialog message"
             ),
             actions: [
-                .primary(Text("Resume delivery", comment: "Confirm button")) {
+                .destructive(Text("Yes, Resume Insulin", comment: "Confirm button")) {
                     viewModel.resumeDelivery()
                 },
                 // Leaves delivery suspended, as closing the wizard from this step already does.
