@@ -46,7 +46,7 @@ public class CurrentEGVGuiDataResponse: Message {
         bgReadingTimestampSeconds = Bytes.readUint32(cargo, 0)
         cgmReading = Bytes.readShort(cargo, 4)
         egvStatusId = Int(cargo[6])
-        trendRate = Int(cargo[7])
+        trendRate = Int(Int8(bitPattern: cargo[7]))
     }
 
     public init(bgReadingTimestampSeconds: UInt32, cgmReading: Int, egvStatusId: Int, trendRate: Int) {

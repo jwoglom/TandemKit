@@ -636,6 +636,7 @@
 		5D3666DFBD599191E73EE951 /* SetMaxBasalLimitResponseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3047B38F90C89693526D2A7 /* SetMaxBasalLimitResponseTests.swift */; };
 		5DB087C297A8A485C5D458ED /* ControlIQIOBResponseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9E15D7EA959775E150B9CFE /* ControlIQIOBResponseTests.swift */; };
 		5DBAA4AA72C15C63675D7EF3 /* InsulinStatusResponseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2716B77219F26504C6F84C3E /* InsulinStatusResponseTests.swift */; };
+		5EE0BF0E47CA0B591A6E3D35 /* CurrentEGVGuiDataResponseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A81CF185A61636B3E13EA9D /* CurrentEGVGuiDataResponseTests.swift */; };
 		5F0F8F3BA47CD292C883C024 /* TempRateRequestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AB7F82B7ED6EB5BD2DAAF71 /* TempRateRequestTests.swift */; };
 		5F38FC5FD8847F5474ED1559 /* TimeSinceResetResponseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AE9D582B8B42F7BCC2BCA93 /* TimeSinceResetResponseTests.swift */; };
 		5FE71D4268602E5D3C892503 /* LoopDoseStoreOracle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 794BD62E874D7AE8C7ACF851 /* LoopDoseStoreOracle.swift */; };
@@ -1288,6 +1289,7 @@
 		297BF78E0B6F71AE52CE423A /* IobSnapshotPostBolusHistoryLogTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IobSnapshotPostBolusHistoryLogTests.swift; sourceTree = "<group>"; };
 		299EF60197502FB47BE1F493 /* TandemKitAlertSettingsViewModelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TandemKitAlertSettingsViewModelTests.swift; sourceTree = "<group>"; };
 		29D4EE67E8FE71DA6FB63E29 /* TandemKitAlertSettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TandemKitAlertSettingsView.swift; sourceTree = "<group>"; };
+		2A81CF185A61636B3E13EA9D /* CurrentEGVGuiDataResponseTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CurrentEGVGuiDataResponseTests.swift; sourceTree = "<group>"; };
 		2AD1AAB8CCC894F672FD0C2F /* HistoryToDoseMapperTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HistoryToDoseMapperTests.swift; sourceTree = "<group>"; };
 		2AEF35B8E6BCF4307E7E18C3 /* NotificationBundleTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NotificationBundleTests.swift; sourceTree = "<group>"; };
 		2B101A01855C50E3E8E2AD74 /* JpakeCargo.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = JpakeCargo.swift; sourceTree = "<group>"; };
@@ -3217,6 +3219,7 @@
 				B9E15D7EA959775E150B9CFE /* ControlIQIOBResponseTests.swift */,
 				65EE9DAAA1E0E38776D99BE2 /* LoadStatusRequestTests.swift */,
 				669823B045668E75EF94758E /* LoadStatusResponseTests.swift */,
+				2A81CF185A61636B3E13EA9D /* CurrentEGVGuiDataResponseTests.swift */,
 			);
 			name = CurrentStatus;
 			path = CurrentStatus;
@@ -5039,6 +5042,7 @@
 				D73988DDA7101858DDD4B350 /* HistoryRecordPlacementTests.swift in Sources */,
 				470A4E6E6A07BD167D1734EF /* PumpClockAnchorsTests.swift in Sources */,
 				9E0843BCFFB7CA84F1B55502 /* CgmCalibrationGxHistoryLogTests.swift in Sources */,
+				5EE0BF0E47CA0B591A6E3D35 /* CurrentEGVGuiDataResponseTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
