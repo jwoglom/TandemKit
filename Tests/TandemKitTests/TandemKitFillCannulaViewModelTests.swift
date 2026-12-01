@@ -3,7 +3,7 @@ import Foundation
 @testable import TandemKit
 import XCTest
 
-/// Covers the fill cannula wizard's memory of the prime amount.
+/// Covers the fill cannula wizard's suspend step and its memory of the prime amount.
 ///
 /// Most users prime the same amount at every site change, so the wizard pre-fills the amount used
 /// for the last *successful* fill, persisted in `TandemPumpManagerState.lastCannulaFillAmount`.
@@ -113,5 +113,72 @@ import XCTest
 
         XCTAssertTrue(viewModel.failedFill)
         XCTAssertEqual(manager.state.lastCannulaFillAmount ?? 0, 0.4, accuracy: 0.0001)
+    }
+
+    // MARK: - Suspend
+
+    private func stubBasalStatus(suspended: Bool) {
+        bluetooth.stub(
+            CurrentBasalStatusRequest.self,
+            with: CurrentBasalStatusResponse(
+                profileBasalRate: 800,
+                currentBasalRate: suspended ? 0 : 800,
+                basalModifiedBitmask: suspended ? 0x01 : 0x00
+            )
+        )
+    }
+
+    private func stubSuspendAnswer(status: Int) {
+        bluetooth.stub(TempRateRequest.self, with: TempRateResponse(active: false, percentage: 0, startTimeRaw: 0, duration: 0))
+        bluetooth.stub(SuspendPumpingRequest.self, with: SuspendPumpingResponse(status: status))
+    }
+
+    func testASuspendFromTheSuspendStepMovesOnToTheAmount() {
+        stubBasalStatus(suspended: false)
+        let viewModel = ViewModel(pumpManager: manager, done: {})
+        viewModel.checkSuspendedStatus()
+        drainMainQueue()
+        XCTAssertEqual(viewModel.currentStep, .suspend)
+
+        stubSuspendAnswer(status: 0)
+        stubBasalStatus(suspended: true)
+        viewModel.suspendPumping()
+        drainMainQueue()
+
+        XCTAssertEqual(viewModel.isSuspended, true)
+        XCTAssertEqual(viewModel.currentStep, .enterAmount)
+    }
+
+    func testASuspendConfirmedAfterTheStatusCheckMovedOnDoesNotSkipTheFill() {
+        // Already suspended: the pump refuses the suspend, and the driver reads it back as done.
+        stubBasalStatus(suspended: true)
+        stubSuspendAnswer(status: 1)
+        let viewModel = ViewModel(pumpManager: manager, done: {})
+        viewModel.checkSuspendedStatus()
+        drainMainQueue()
+        XCTAssertEqual(viewModel.currentStep, .enterAmount)
+
+        viewModel.suspendPumping()
+        drainMainQueue()
+
+        XCTAssertFalse(viewModel.failedSuspend)
+        XCTAssertEqual(viewModel.currentStep, .enterAmount)
+    }
+
+    func testAnUnansweredStatusCheckLeavesTheStatusUnknownUntilACheckIsAnswered() {
+        let viewModel = ViewModel(pumpManager: manager, done: {})
+        viewModel.checkSuspendedStatus()
+        drainMainQueue()
+
+        XCTAssertNil(viewModel.isSuspended)
+        XCTAssertFalse(viewModel.isCheckingSuspendStatus)
+        XCTAssertEqual(viewModel.currentStep, .suspend)
+
+        stubBasalStatus(suspended: true)
+        viewModel.checkSuspendedStatus()
+        drainMainQueue()
+
+        XCTAssertEqual(viewModel.isSuspended, true)
+        XCTAssertEqual(viewModel.currentStep, .enterAmount)
     }
 }

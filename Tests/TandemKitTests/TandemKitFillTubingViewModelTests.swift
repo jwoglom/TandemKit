@@ -414,7 +414,55 @@ import XCTest
         XCTAssertFalse(TandemKitFillTubingViewModel.shouldCheckNotifications(previouslyDown: false, nowDown: false))
     }
 
+    // MARK: - Suspend
+
+    func testASuspendFromTheSuspendStepMovesOnToDisconnecting() {
+        stubBasalStatus(suspended: false)
+        viewModel.checkSuspendedStatus()
+        drainMainQueue()
+        XCTAssertEqual(viewModel.currentStep, .suspend)
+
+        stubSuspendAnswer(status: 0)
+        stubBasalStatus(suspended: true)
+        viewModel.suspendPumping()
+        drainMainQueue()
+
+        XCTAssertEqual(viewModel.isSuspended, true)
+        XCTAssertEqual(viewModel.currentStep, .disconnect)
+    }
+
+    func testASuspendConfirmedAfterTheStatusCheckMovedOnDoesNotSkipTheDisconnectStep() {
+        // Already suspended: the pump refuses the suspend, and the driver reads it back as done.
+        stubBasalStatus(suspended: true)
+        stubSuspendAnswer(status: 1)
+        viewModel.checkSuspendedStatus()
+        drainMainQueue()
+        XCTAssertEqual(viewModel.currentStep, .disconnect)
+
+        viewModel.suspendPumping()
+        drainMainQueue()
+
+        XCTAssertFalse(viewModel.failedSuspend)
+        XCTAssertEqual(viewModel.currentStep, .disconnect)
+    }
+
     // MARK: - Helpers
+
+    private func stubBasalStatus(suspended: Bool) {
+        bluetooth.stub(
+            CurrentBasalStatusRequest.self,
+            with: CurrentBasalStatusResponse(
+                profileBasalRate: 800,
+                currentBasalRate: suspended ? 0 : 800,
+                basalModifiedBitmask: suspended ? 0x01 : 0x00
+            )
+        )
+    }
+
+    private func stubSuspendAnswer(status: Int) {
+        bluetooth.stub(TempRateRequest.self, with: TempRateResponse(active: false, percentage: 0, startTimeRaw: 0, duration: 0))
+        bluetooth.stub(SuspendPumpingRequest.self, with: SuspendPumpingResponse(status: status))
+    }
 
     private func startAtTheDisconnectStep() {
         viewModel.isSuspended = true
