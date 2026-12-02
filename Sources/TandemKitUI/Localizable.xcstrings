@@ -1716,6 +1716,17 @@
         }
       }
     },
+    "Could not read whether insulin delivery is suspended. Keep the pump near your phone and try again." : {
+      "comment" : "Error message when the pump did not answer the insulin delivery status check",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not read whether insulin delivery is suspended. Keep the pump near your phone and try again."
+          }
+        }
+      }
+    },
     "Could not resume insulin delivery" : {
       "comment" : "Title for failure to resume insulin delivery",
       "localizations" : {

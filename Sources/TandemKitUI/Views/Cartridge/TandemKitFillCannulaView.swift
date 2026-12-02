@@ -73,10 +73,18 @@ struct TandemKitFillCannulaView: View {
                         viewModel.currentStep = viewModel.currentStep.nextStep() ?? .done
                     }
                 }
+            } else if viewModel.isSuspended == nil, !viewModel.isCheckingSuspendStatus {
+                ContinueButton(text: Text("Try Again", comment: "Retry button")) {
+                    viewModel.checkSuspendedStatus()
+                }
             } else {
                 ContinueButton(
                     text: Text("Suspend insulin delivery", comment: "Button to suspend"),
-                    loading: $viewModel.loadingSuspend
+                    loading: $viewModel.loadingSuspend,
+                    disabled: Binding(
+                        get: { viewModel.isSuspended == nil },
+                        set: { _ in }
+                    )
                 ) {
                     actionSheet = .suspend
                 }
@@ -124,6 +132,16 @@ struct TandemKitFillCannulaView: View {
             } else if viewModel.failedSuspend {
                 Label(
                     String(localized: "Failed to suspend insulin. Please try again.", comment: "Error message"),
+                    systemImage: "exclamationmark.circle.fill"
+                )
+                .foregroundColor(guidanceColors.critical)
+                .wizardCard(background: guidanceColors.critical.opacity(0.1))
+            } else if viewModel.isSuspended == nil, !viewModel.isCheckingSuspendStatus {
+                Label(
+                    String(
+                        localized: "Could not read whether insulin delivery is suspended. Keep the pump near your phone and try again.",
+                        comment: "Error message when the pump did not answer the insulin delivery status check"
+                    ),
                     systemImage: "exclamationmark.circle.fill"
                 )
                 .foregroundColor(guidanceColors.critical)

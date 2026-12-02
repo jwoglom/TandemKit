@@ -56,6 +56,11 @@ import XCTest
         )
     }
 
+    private func stubSuspendAnswer(status: Int) {
+        bluetooth.stub(TempRateRequest.self, with: TempRateResponse(active: false, percentage: 0, startTimeRaw: 0, duration: 0))
+        bluetooth.stub(SuspendPumpingRequest.self, with: SuspendPumpingResponse(status: status))
+    }
+
     private func loadStatus(active: Bool, _ state: LoadStatusResponse.LoadState) -> LoadStatusResponse {
         LoadStatusResponse(isLoadingActive: active, loadStateId: state.rawValue, primeStatusId: 0)
     }
@@ -76,6 +81,40 @@ import XCTest
         for _ in 0 ..< iterations {
             RunLoop.current.run(until: Date().addingTimeInterval(0.005))
         }
+    }
+
+    // MARK: - Suspend
+
+    func testASuspendFromTheSuspendStepMovesOnToStartingTheChange() {
+        stubSuspended(false)
+        let viewModel = ViewModel(pumpManager: manager, done: {}, toFillTubing: {})
+        viewModel.checkSuspendedStatus()
+        drainMainQueue()
+        XCTAssertEqual(viewModel.currentStep, .suspend)
+
+        stubSuspendAnswer(status: 0)
+        stubSuspended(true)
+        viewModel.suspendPumping()
+        drainMainQueue()
+
+        XCTAssertEqual(viewModel.isSuspended, true)
+        XCTAssertEqual(viewModel.currentStep, .enterMode)
+    }
+
+    func testASuspendConfirmedAfterTheStatusCheckMovedOnDoesNotSkipStartingTheChange() {
+        // Already suspended: the pump refuses the suspend, and the driver reads it back as done.
+        stubSuspended(true)
+        stubSuspendAnswer(status: 1)
+        let viewModel = ViewModel(pumpManager: manager, done: {}, toFillTubing: {})
+        viewModel.checkSuspendedStatus()
+        drainMainQueue()
+        XCTAssertEqual(viewModel.currentStep, .enterMode)
+
+        viewModel.suspendPumping()
+        drainMainQueue()
+
+        XCTAssertFalse(viewModel.failedSuspend)
+        XCTAssertEqual(viewModel.currentStep, .enterMode)
     }
 
     // MARK: - Ready-to-change estimate

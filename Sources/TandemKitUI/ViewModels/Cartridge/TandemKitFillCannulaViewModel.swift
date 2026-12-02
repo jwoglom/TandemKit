@@ -87,10 +87,17 @@ class TandemKitFillCannulaViewModel: ObservableObject {
                 self.isCheckingSuspendStatus = false
                 self.isSuspended = isSuspended
 
-                if self.isSuspended == true, self.currentStep == .suspend {
-                    self.currentStep = .enterAmount
+                if self.isSuspended == true {
+                    self.leaveSuspendStep()
                 }
             }
+        }
+    }
+
+    /// Only from the suspend step: the status check may have moved on while a suspend was out.
+    private func leaveSuspendStep() {
+        if currentStep == .suspend {
+            currentStep = .enterAmount
         }
     }
 
@@ -107,7 +114,7 @@ class TandemKitFillCannulaViewModel: ObservableObject {
                 } else {
                     self.failedSuspend = false
                     self.isSuspended = true
-                    self.currentStep = self.currentStep.nextStep() ?? .done
+                    self.leaveSuspendStep()
                 }
             }
         }
