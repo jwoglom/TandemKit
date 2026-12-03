@@ -278,6 +278,7 @@ public class TandemPumpManager: PumpManager, Pluggable {
     let basalProfileUpdateLock = NSLock()
     var basalProfileUpdateInFlight = false
     var lastBasalProfileUpdateAttempt: Date?
+    var isRecallAlertDue = false
 
     #if canImport(UIKit)
     @objc func appMovedToBackground() {
@@ -375,6 +376,7 @@ public class TandemPumpManager: PumpManager, Pluggable {
 
     public required convenience init?(rawState: RawStateValue) {
         self.init(state: TandemPumpManagerState(rawValue: rawState))
+        checkSavedPumpAgainstRecall()
     }
 
     public var rawState: RawStateValue {
@@ -596,6 +598,7 @@ public class TandemPumpManager: PumpManager, Pluggable {
         flushPendingPumpEvents()
         flushPendingReservoirReading()
         flushPendingPumpClockAdjustments()
+        issueRecallAlertIfDue()
     }
 
     /// Auto-acknowledgement of basal min/max alerts is always on and has no user-facing control:

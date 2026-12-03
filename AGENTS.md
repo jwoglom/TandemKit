@@ -116,7 +116,9 @@ host queue, so its state stays behind its lock.
 - `readDeliveryForSetup` checks the serial from `PumpVersionResponse`, or from `PumpVersionBResponse`
   when that goes unanswered, against `fda_recalled_devices.tsv`, the FDA's Class 1 recall list
   (`RecalledPumpSerials`), before setup writes anything. A recalled pump ends setup at a step that links to
-  the FDA's notice and offers no way on. A pump whose serial is not read is not checked.
+  the FDA's notice and offers no way on. A pump whose serial is not read is not checked. A manager
+  restored at launch checks the saved `pumpState.pumpSerial` once, for a pump set up before the list
+  named it, and raises the step's wording as a LoopKit alert once the host has attached.
 
 ### Setup history load
 - A new manager reports no history from before its ledgers' `trackingSince`, since it cannot tell

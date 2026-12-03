@@ -620,6 +620,7 @@
 		52BD47E17818FAD4813C180F /* Jpake3SessionKeyRequestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1CB2785119BF97C49E551D6 /* Jpake3SessionKeyRequestTests.swift */; };
 		532F5C36BD3A71F7DF493464 /* ConformanceClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61862AED81C93A27D0B5C027 /* ConformanceClock.swift */; };
 		5332EE961A85DC3F6AB2C229 /* BolusDeliverySummaryHistoryLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 337054D99ECF7807AABDA230 /* BolusDeliverySummaryHistoryLog.swift */; };
+		5380D5DD92720A137B9D2918 /* RecallAlertTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF557D848E754462F6AE1877 /* RecallAlertTests.swift */; };
 		56356459195642F9A9E9EFE8 /* BolusEndDateReportingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A76231FACCA77B34A3F5B50 /* BolusEndDateReportingTests.swift */; };
 		56EAB9BC185F1D0B0FA0DBDF /* BolusDeliverySummaryHistoryLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 743F0273DB9BC0749DD8FB64 /* BolusDeliverySummaryHistoryLogTests.swift */; };
 		5761FC5F16D9C8C6972ACB55 /* TandemKitFillTubingViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 756EF4F0158B008886A2AC6E /* TandemKitFillTubingViewModelTests.swift */; };
@@ -649,6 +650,7 @@
 		61023D48A1AAECA40748873A /* SupportedDeliveryIncrementsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D671BA35F2AAD1A8073D6B5 /* SupportedDeliveryIncrementsTests.swift */; };
 		612F56B8A61AC1AF79183006 /* PumpConnectionIssueTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DB65E522F7229FDD9B5A9E8 /* PumpConnectionIssueTests.swift */; };
 		629F1ACC435E504EC3EBA40E /* CentralChallengeResponseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A41EA6088AA57A8517A9E6E /* CentralChallengeResponseTests.swift */; };
+		62F18FCE54CFFD9C160853CA /* TandemPumpManager+RecallAlert.swift in Sources */ = {isa = PBXBuildFile; fileRef = D268BAE0DD50CDBDBCDDD110 /* TandemPumpManager+RecallAlert.swift */; };
 		63341BD76F66B34232E7719C /* TrioPumpDeletionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3025593877AA2815CF14CBF7 /* TrioPumpDeletionTests.swift */; };
 		636B9CB6D41781F761A12A0A /* InsulinStatusRequestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FFE909ACFAF693BBB576F58 /* InsulinStatusRequestTests.swift */; };
 		64FA610575C292245277CE36 /* InterruptConformanceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBA6B39603B8F2C8747C2CA0 /* InterruptConformanceTests.swift */; };
@@ -2063,6 +2065,7 @@
 		D17D2D2D09376B0C8A9192CD /* HistoryLogStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HistoryLogStore.swift; sourceTree = "<group>"; };
 		D223DE2754F84884CA10CB7F /* UnfinalizedDoseEqualityTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = UnfinalizedDoseEqualityTests.swift; sourceTree = "<group>"; };
 		D240714BA77E21F5856EC420 /* SetQuickBolusSettingsResponseTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SetQuickBolusSettingsResponseTests.swift; sourceTree = "<group>"; };
+		D268BAE0DD50CDBDBCDDD110 /* TandemPumpManager+RecallAlert.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = "TandemPumpManager+RecallAlert.swift"; sourceTree = "<group>"; };
 		D2EAE65A1B4D1546027D7554 /* ArmInitHistoryLogTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ArmInitHistoryLogTests.swift; sourceTree = "<group>"; };
 		D32425CEF71F94D0A636EA11 /* PumpConnectionIssue.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PumpConnectionIssue.swift; sourceTree = "<group>"; };
 		D33C90FD06F65E682998E704 /* TipscReqPrimeCannulaHistoryLog.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TipscReqPrimeCannulaHistoryLog.swift; sourceTree = "<group>"; };
@@ -2211,6 +2214,7 @@
 		FF19BA109756022D2814D8B7 /* SetPumpSoundsRequestTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SetPumpSoundsRequestTests.swift; sourceTree = "<group>"; };
 		FF39775ECAA689BAEB281F0A /* BolusInFlightTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BolusInFlightTests.swift; sourceTree = "<group>"; };
 		FF52F9C4C1FE152AEA4221B7 /* OnboardingIntegrationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OnboardingIntegrationTests.swift; sourceTree = "<group>"; };
+		FF557D848E754462F6AE1877 /* RecallAlertTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RecallAlertTests.swift; sourceTree = "<group>"; };
 		FF8E7B3454B7C27CDE980B4C /* CgmAlertAckDexHistoryLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CgmAlertAckDexHistoryLog.swift; sourceTree = "<group>"; };
 		FFEFE2A3E6855F15FA4AECF1 /* AaEnableSettingChangeHistoryLog.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AaEnableSettingChangeHistoryLog.swift; sourceTree = "<group>"; };
 		FFFA4547D228D3D5FF1E8F2E /* CgmStopSessionMsg1HistoryLog.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CgmStopSessionMsg1HistoryLog.swift; sourceTree = "<group>"; };
@@ -2383,6 +2387,7 @@
 				9AC809CEFE99144264D26C1D /* ManualTempBasalForm.swift */,
 				40AA377E479916F9834104AF /* TandemPumpManager+PumpClockAnchors.swift */,
 				3CA4BF93333C14A9248E9A24 /* RecalledPumpSerials.swift */,
+				D268BAE0DD50CDBDBCDDD110 /* TandemPumpManager+RecallAlert.swift */,
 			);
 			path = PumpManager;
 			sourceTree = "<group>";
@@ -3540,6 +3545,7 @@
 				8CEAC25E314B1C8A01DCDCD4 /* HistoryRecordPlacementTests.swift */,
 				E0E5A5BFF4273C899E782536 /* PumpClockAnchorsTests.swift */,
 				2D39FCFC9E9788C747E7E939 /* RecalledPumpSerialsTests.swift */,
+				FF557D848E754462F6AE1877 /* RecallAlertTests.swift */,
 			);
 			name = TandemKitTests;
 			path = Tests/TandemKitTests;
@@ -4626,6 +4632,7 @@
 				607004E00E294259E3851E8D /* TandemPumpManager+PumpClockAnchors.swift in Sources */,
 				1F8BBC7EC4DA1CC06D3F0BDE /* RecalledPumpSerials.swift in Sources */,
 				ABE8A207365600974CDB31FC /* TandemKitPumpRecalledView.swift in Sources */,
+				62F18FCE54CFFD9C160853CA /* TandemPumpManager+RecallAlert.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -5080,6 +5087,7 @@
 				CB1B79E528E69C58C3D56C36 /* RecalledPumpSerialsTests.swift in Sources */,
 				F820B0FB77B315345D1380E5 /* PumpVersionRequestTests.swift in Sources */,
 				8DF56863C14184120FA84F6E /* PumpVersionResponseTests.swift in Sources */,
+				5380D5DD92720A137B9D2918 /* RecallAlertTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
