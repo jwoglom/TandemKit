@@ -3390,6 +3390,12 @@ extension TandemPumpManager: AlertResponder, AlertSoundVendor {
     }
 
     public func acknowledgeAlert(alertIdentifier: LoopKit.Alert.AlertIdentifier, completion: @escaping ((any Error)?) -> Void) {
+        if Self.phoneOnlyAlertIdentifiers.contains(alertIdentifier) {
+            logger.info("acknowledgeAlert: \(alertIdentifier) is the app's own alert; nothing to dismiss on the pump")
+            completion(nil)
+            return
+        }
+
         guard let parsed = NotificationItem.parseStableIdentifier(alertIdentifier) else {
             // Not an identifier this driver minted (e.g. from a newer version) — nothing to
             // relay to the pump, so acknowledge phone-side rather than leave the alert stuck.

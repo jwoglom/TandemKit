@@ -129,6 +129,13 @@ extension TandemPumpManager {
         LoopKit.Alert.Identifier(managerIdentifier: pluginIdentifier, alertIdentifier: alertIdentifier)
     }
 
+    /// Raised by the driver, not the pump, so an acknowledgement has nothing to dismiss on it.
+    static let phoneOnlyAlertIdentifiers: Set<LoopKit.Alert.AlertIdentifier> = [
+        pumpClockSkewAlertIdentifier,
+        heldHistoryAlertIdentifier,
+        pumpRecallAlertIdentifier,
+    ]
+
     /// Loop and Trio record an acknowledgement whether or not it reached the pump, so an alert whose
     /// dismissal failed is forgotten as issued: the reconciler issues it again while the pump raises it.
     func issueAgainAfterFailedAcknowledgement(_ alertIdentifier: String) {
