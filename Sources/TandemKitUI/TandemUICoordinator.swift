@@ -6,6 +6,7 @@ import SwiftUI
 enum TandemScreen {
     case setup
     case deviceScanning
+    case pumpRecalled
     case loadHistory
     case setupComplete
     case pumpInformation
@@ -159,6 +160,11 @@ class TandemUICoordinator: UINavigationController, PumpManagerOnboarding, Comple
                 rootView: TandemKitScanView(viewModel: viewModel),
                 title: String(localized: "Tandem Mobi Pairing", comment: "Title for Mobi pairing"),
                 largeTitleDisplayMode: .never
+            )
+        case .pumpRecalled:
+            return hostingController(
+                rootView: TandemKitPumpRecalledView(),
+                title: String(localized: "Pump Recalled", comment: "Title for the setup step shown for a pump on the FDA recall list")
             )
         case .loadHistory:
             let viewModel = TandemKitLoadHistoryViewModel(reading: setupDeliveryReading, done: { [weak self] loads in
@@ -421,6 +427,10 @@ class TandemUICoordinator: UINavigationController, PumpManagerOnboarding, Comple
 
     func showStepAfterPairing(_ reading: SetupDeliveryReading) {
         setupDeliveryReading = reading
+        guard reading.recall != .recalled else {
+            resetNavigationTo([.pumpRecalled])
+            return
+        }
         resetNavigationTo([pumpManager.canLoadHistoryForSetup ? .loadHistory : .setupComplete])
     }
 

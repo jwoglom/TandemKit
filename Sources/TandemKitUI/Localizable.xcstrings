@@ -622,6 +622,17 @@
         }
       }
     },
+    "Pump Recalled" : {
+      "comment" : "Title for the setup step shown for a pump on the FDA recall list",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pump Recalled"
+          }
+        }
+      }
+    },
     "Start Tubing Fill" : {
       "comment" : "Button text",
       "localizations" : {
@@ -673,6 +684,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The pump took a temporary basal rate of %d%% but does not run it"
+          }
+        }
+      }
+    },
+    "View Next Steps" : {
+      "comment" : "Button on the recalled pump setup step that opens the FDA's recall notice",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View Next Steps"
+          }
+        }
+      }
+    },
+    "This pump is affected by a FDA Class 1 Device Recall." : {
+      "comment" : "Heading of the setup step shown for a pump on the FDA recall list",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This pump is affected by a FDA Class 1 Device Recall."
+          }
+        }
+      }
+    },
+    "This pump's serial number is included in a list of devices which need immediate replacement and should not be used." : {
+      "comment" : "Body of the setup step shown for a pump on the FDA recall list",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This pump's serial number is included in a list of devices which need immediate replacement and should not be used."
           }
         }
       }

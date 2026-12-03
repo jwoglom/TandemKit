@@ -132,6 +132,23 @@ import XCTest
         }
     }
 
+    func testARecalledPumpGoesNoFurtherThanTheRecallStep() {
+        for historyDoseReporting in [true, false] {
+            let coordinator = makeSetupCoordinator()
+            let host = OnboardingHost()
+            coordinator.pumpManagerOnboardingDelegate = host
+            coordinator.pumpManager.state.featureFlags[.historyBackfill] = true
+            coordinator.pumpManager.state.featureFlags[.historyDoseReporting] = historyDoseReporting
+
+            coordinator.showStepAfterPairing(SetupDeliveryReading(recall: .recalled))
+
+            XCTAssertEqual(coordinator.screenStack, [.pumpRecalled])
+            XCTAssertNil(coordinator.currentScreen.next())
+            XCTAssertTrue(host.calls.isEmpty)
+            XCTAssertTrue(coordinator.ownsPumpManager)
+        }
+    }
+
     func testWithoutHistoryDoseReportingPairingGoesStraightToTheSetupWrites() {
         let coordinator = makeSetupCoordinator()
         let host = OnboardingHost()

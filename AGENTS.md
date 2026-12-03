@@ -112,6 +112,10 @@ host queue, so its state stays behind its lock.
   unanswered (a Mobi drops the link) or answered with a digest that does not match fails the connect with
   `PumpCommError.pairingCodeRejected`; any other failed round is `noResponse`. The link drop is the
   signature in field logs, and a glitch at that exact round reads the same.
+- `readDeliveryForSetup` checks the serial from `PumpVersionResponse`, or from `PumpVersionBResponse`
+  when that goes unanswered, against `fda_recalled_devices.tsv`, the FDA's Class 1 recall list
+  (`RecalledPumpSerials`), before setup writes anything. A recalled pump ends setup at a step that links to
+  the FDA's notice and offers no way on. A pump whose serial is not read is not checked.
 
 ### Setup history load
 - A new manager reports no history from before its ledgers' `trackingSince`, since it cannot tell
