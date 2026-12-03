@@ -78,7 +78,8 @@ a direct call from a driver queue crashes it, as a backfill tick reading
 Nothing goes out until the host has set both the delegate and its queue (`canNotifyDelegate`):
 `pumpDelegate.queue` reads `.main` until then, and Trio sets the delegate first. Loop next-dev
 sets no queue and takes its pump calls on `.main`, so a delegate still without a queue
-`unsetDelegateQueueGrace` later is reported to on `.main`.
+`unsetDelegateQueueGrace` later is reported to on `.main`. `delete()` inside that grace adopts `.main` at
+once, or what is held, the "Pump Removed" included, goes with the manager.
 `deliverStateMissedByTheDelegate` replays what was held once the second one lands, with the status
 but not `pumpManagerDidUpdateState`: Loop and Trio save `rawValue` on the main thread right after
 attaching, and a second save from their delegate queue races it (Trio's launch hung in a Thread
@@ -112,6 +113,12 @@ host queue, so its state stays behind its lock.
   unanswered (a Mobi drops the link) or answered with a digest that does not match fails the connect with
   `PumpCommError.pairingCodeRejected`; any other failed round is `noResponse`. The link drop is the
   signature in field logs, and a glitch at that exact round reads the same.
+- `readDeliveryForSetup` checks the serial from `PumpVersionResponse`, or from `PumpVersionBResponse`
+  when that goes unanswered, against `fda_recalled_devices.tsv`, the FDA's Class 1 recall list
+  (`RecalledPumpSerials`), before setup writes anything. A recalled pump ends setup at a step that links to
+  the FDA's notice and offers no way on. A pump whose serial is not read is not checked. A manager
+  restored at launch checks the saved `pumpState.pumpSerial` once, for a pump set up before the list
+  named it, and raises the step's wording as a LoopKit alert once the host has attached.
 
 ### Setup history load
 - A new manager reports no history from before its ledgers' `trackingSince`, since it cannot tell

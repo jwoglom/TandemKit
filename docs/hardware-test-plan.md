@@ -92,6 +92,9 @@ the run's notes, and correct AGENTS.md if a pump says otherwise.
 
 - **P1, P2.** `JpakeRound1Framing` against firmware. Also whether a Mobi drops the link to refuse a
   code at key confirmation.
+- **P2.** Whether the serial in `PumpVersionResponse` is the one on the pump's label, which the FDA
+  recall list (`fda_recalled_devices.tsv`) gives. Compare the two in the setup log; record only whether
+  they match.
 - **P4.** Which error a Mobi's drop gives when it refuses a stored key. The driver counts
   `CBError.peripheralDisconnected` ("The specified device has disconnected from us.") towards the
   handshake failure limit, and not `connectionTimeout` ("The connection has timed out

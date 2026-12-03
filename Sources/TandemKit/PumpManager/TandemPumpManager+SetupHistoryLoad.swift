@@ -1,7 +1,14 @@
 import Foundation
 
-/// What the pump reports about its delivery when setup has just paired it.
+/// What the pump reports about its delivery, and whether it is recalled, when setup has just paired it.
 public struct SetupDeliveryReading: Equatable, CustomStringConvertible {
+    public enum Recall: Equatable {
+        case unchecked
+        case notRecalled
+        /// On the FDA's Class 1 recall list (`RecalledPumpSerials`).
+        case recalled
+    }
+
     public enum LastBolus: Equatable {
         case unread
         /// The pump reports no bolus.
@@ -15,22 +22,26 @@ public struct SetupDeliveryReading: Equatable, CustomStringConvertible {
     /// Nil while suspended.
     public var currentBasalRate: Double?
     public var isSuspended: Bool
+    public var recall: Recall
 
     public init(
         insulinOnBoard: Double? = nil,
         lastBolus: LastBolus = .unread,
         currentBasalRate: Double? = nil,
-        isSuspended: Bool = false
+        isSuspended: Bool = false,
+        recall: Recall = .unchecked
     ) {
         self.insulinOnBoard = insulinOnBoard
         self.lastBolus = lastBolus
         self.currentBasalRate = currentBasalRate
         self.isSuspended = isSuspended
+        self.recall = recall
     }
 
     public var description: String {
         "IOB \(insulinOnBoard.map { "\($0) U" } ?? "unread"), last bolus \(lastBolus), "
             + (isSuspended ? "suspended" : "basal \(currentBasalRate.map { "\($0) U/hr" } ?? "unread")")
+            + ", recall \(recall)"
     }
 }
 
@@ -117,7 +128,8 @@ extension TandemPumpManager {
                 completion(SetupDeliveryReading())
                 return
             }
-            self.fetchPumpInformation()
+            let versionBSerial = self.fetchPumpInformation()
+            let recall = self.readRecallForSetup(fallbackSerial: versionBSerial)
             // Takes the pairing floor now, not at the setup sync: a pump-screen bolus while the user chooses is after it.
             if self.state.historyBeforePairing == .held {
                 self.historyBackfillCoordinator.runTick()
@@ -131,11 +143,25 @@ extension TandemPumpManager {
                 insulinOnBoard: self.readInsulinOnBoardForSetup(),
                 lastBolus: self.readLastBolusForSetup(),
                 currentBasalRate: basal.flatMap { $0.basalType == .suspend ? nil : $0.currentBasalRate },
-                isSuspended: basal?.basalType == .suspend
+                isSuspended: basal?.basalType == .suspend,
+                recall: recall
             )
             self.logger.info("Pump delivery before setup: \(reading)")
             completion(reading)
         }
+    }
+
+    /// `fallbackSerial` is for a pump that leaves `PumpVersionRequest` unanswered.
+    private func readRecallForSetup(fallbackSerial: UInt32?) -> SetupDeliveryReading.Recall {
+        guard let serial = bluetooth.write(PumpVersionRequest())?.serialNum ?? fallbackSerial else {
+            logger.warning("Pump serial not read; not checked against the FDA recall list")
+            return .unchecked
+        }
+        guard RecalledPumpSerials.bundled.contains(serial) else {
+            return .notRecalled
+        }
+        logger.error("This pump's serial is on the FDA Class 1 recall list")
+        return .recalled
     }
 
     private func readInsulinOnBoardForSetup() -> Double? {

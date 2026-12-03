@@ -832,14 +832,14 @@
 
         public let identifier: Identifier
         public let foregroundContent: Content?
-        public let backgroundContent: Content?
+        public let backgroundContent: Content
         public let trigger: Trigger
         public let interruptionLevel: InterruptionLevel
 
         public init(
             identifier: Identifier,
             foregroundContent: Content?,
-            backgroundContent: Content?,
+            backgroundContent: Content,
             trigger: Trigger,
             interruptionLevel: InterruptionLevel = .timeSensitive
         ) {

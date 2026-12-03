@@ -278,6 +278,7 @@ public class TandemPumpManager: PumpManager, Pluggable {
     let basalProfileUpdateLock = NSLock()
     var basalProfileUpdateInFlight = false
     var lastBasalProfileUpdateAttempt: Date?
+    var isRecallAlertDue = false
 
     #if canImport(UIKit)
     @objc func appMovedToBackground() {
@@ -375,6 +376,7 @@ public class TandemPumpManager: PumpManager, Pluggable {
 
     public required convenience init?(rawState: RawStateValue) {
         self.init(state: TandemPumpManagerState(rawValue: rawState))
+        checkSavedPumpAgainstRecall()
     }
 
     public var rawState: RawStateValue {
@@ -596,6 +598,7 @@ public class TandemPumpManager: PumpManager, Pluggable {
         flushPendingPumpEvents()
         flushPendingReservoirReading()
         flushPendingPumpClockAdjustments()
+        issueRecallAlertIfDue()
     }
 
     /// Auto-acknowledgement of basal min/max alerts is always on and has no user-facing control:
@@ -2196,6 +2199,10 @@ public class TandemPumpManager: PumpManager, Pluggable {
         #endif
         bluetooth.deactivate()
         telemetryScheduler.cancelAll()
+        // Loop next-dev, deleting within the grace of setting a delegate with no queue, lost what was held for it.
+        if pumpDelegate.delegate != nil, !hasDelegateQueue {
+            await MainActor.run { adoptMainQueueIfTheHostSetNone() }
+        }
         finalizeHeldDosesForDeactivation()
 
         // A turn on the delegate queue, behind the batches above, so the host stores them before deleting.
@@ -3383,6 +3390,12 @@ extension TandemPumpManager: AlertResponder, AlertSoundVendor {
     }
 
     public func acknowledgeAlert(alertIdentifier: LoopKit.Alert.AlertIdentifier, completion: @escaping ((any Error)?) -> Void) {
+        if Self.phoneOnlyAlertIdentifiers.contains(alertIdentifier) {
+            logger.info("acknowledgeAlert: \(alertIdentifier) is the app's own alert; nothing to dismiss on the pump")
+            completion(nil)
+            return
+        }
+
         guard let parsed = NotificationItem.parseStableIdentifier(alertIdentifier) else {
             // Not an identifier this driver minted (e.g. from a newer version) — nothing to
             // relay to the pump, so acknowledge phone-side rather than leave the alert stuck.

@@ -88,7 +88,9 @@ let package = Package(
             ],
             path: "Sources",
             exclude: ["TandemKit/Info.plist"],
-            sources: ["TandemCore", "TandemKit"]
+            // Not all of TandemKit/: a resource under a sources path is a duplicate rule.
+            sources: ["TandemCore", "TandemKit/PumpManager", "TandemKit/State"],
+            resources: [.copy("TandemKit/Resources/fda_recalled_devices.tsv")]
         ),
         .testTarget(
             name: "TandemCoreTests",
@@ -175,7 +177,8 @@ let package = Package(
         .target(
             name: "TandemKit",
             dependencies: ["TandemCore"],
-            path: "Sources/TandemKit"
+            path: "Sources/TandemKit",
+            resources: [.copy("Resources/fda_recalled_devices.tsv")]
         ),
         .target(
             name: "TandemKitUI",

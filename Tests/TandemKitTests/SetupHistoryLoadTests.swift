@@ -515,6 +515,7 @@ import XCTest
             pcbSerialNumberA: 0,
             pcbRevisionNumberA: "A"
         ))
+        bluetooth.stub(PumpVersionRequest.self, with: pumpVersion(serial: 654_321))
         bluetooth.stub(TimeSinceResetRequest.self, with: TimeSinceResetResponse(
             currentTime: pumpNow,
             pumpTimeSinceReset: 1000
@@ -554,6 +555,21 @@ import XCTest
         bluetooth.stub(CurrentBasalStatusRequest.self, with: basal)
     }
 
+    private func pumpVersion(serial: UInt32) -> PumpVersionResponse {
+        PumpVersionResponse(
+            armSwVer: 0,
+            mspSwVer: 0,
+            configABits: 0,
+            configBBits: 0,
+            serialNum: serial,
+            partNum: 0,
+            pumpRev: "0",
+            pcbaSN: 0,
+            pcbaRev: "0",
+            modelNum: PumpModel.MOBI.rawValue
+        )
+    }
+
     func testThePumpIsReadAsItsLastUserLeftItBeforeSetupWritesAnything() throws {
         stubPumpBeforeSetup(
             pumpClockAhead: 120,
@@ -574,8 +590,8 @@ import XCTest
         XCTAssertEqual(
             Set(bluetooth.sentMessages.map { String(describing: type(of: $0)) }),
             [
-                "ApiVersionRequest", "PumpVersionBRequest", "TimeSinceResetRequest", "ControlIQInfoV2Request",
-                "ControlIQIOBRequest", "LastBolusStatusV2Request", "CurrentBasalStatusRequest"
+                "ApiVersionRequest", "PumpVersionBRequest", "PumpVersionRequest", "TimeSinceResetRequest",
+                "ControlIQInfoV2Request", "ControlIQIOBRequest", "LastBolusStatusV2Request", "CurrentBasalStatusRequest"
             ],
             "reads alone"
         )
@@ -602,6 +618,49 @@ import XCTest
         )
 
         XCTAssertEqual(readDelivery().lastBolus, SetupDeliveryReading.LastBolus.none)
+    }
+
+    func testAPumpOffTheFDARecallListReadsNotRecalled() {
+        stubPumpBeforeSetup(
+            pumpClockAhead: 0,
+            lastBolusSecondsAgo: nil,
+            basal: CurrentBasalStatusResponse(profileBasalRate: 800, currentBasalRate: 800, basalModifiedBitmask: 0)
+        )
+
+        XCTAssertEqual(readDelivery().recall, .notRecalled)
+    }
+
+    func testAPumpOnTheFDARecallListReadsRecalled() throws {
+        stubPumpBeforeSetup(
+            pumpClockAhead: 0,
+            lastBolusSecondsAgo: nil,
+            basal: CurrentBasalStatusResponse(profileBasalRate: 800, currentBasalRate: 800, basalModifiedBitmask: 0)
+        )
+        bluetooth.stub(PumpVersionRequest.self, with: pumpVersion(serial: try XCTUnwrap(RecalledPumpSerials.bundled.serials.min())))
+
+        XCTAssertEqual(readDelivery().recall, .recalled)
+    }
+
+    func testAPumpThatLeavesPumpVersionUnansweredIsCheckedByItsPumpVersionBSerial() throws {
+        stubPumpBeforeSetup(
+            pumpClockAhead: 0,
+            lastBolusSecondsAgo: nil,
+            basal: CurrentBasalStatusResponse(profileBasalRate: 800, currentBasalRate: 800, basalModifiedBitmask: 0)
+        )
+        bluetooth.stub(PumpVersionRequest.self) { _ in nil }
+        bluetooth.stub(PumpVersionBRequest.self, with: PumpVersionBResponse(
+            softwareName: "Mobi",
+            configurationBitsA: 0,
+            configurationBitsB: 0,
+            serialNumber: try XCTUnwrap(RecalledPumpSerials.bundled.serials.min()),
+            modelNumber: PumpModel.MOBI.rawValue,
+            pumpRevision: "A",
+            pcbPartNumberA: 0,
+            pcbSerialNumberA: 0,
+            pcbRevisionNumberA: "A"
+        ))
+
+        XCTAssertEqual(readDelivery().recall, .recalled)
     }
 
     func testAPumpThatDoesNotAnswerReadsNothing() {

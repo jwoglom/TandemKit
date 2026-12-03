@@ -108,17 +108,19 @@ extension TandemPumpManager {
         notifyDelegateStateUpdated()
     }
 
-    func fetchPumpInformation() {
+    /// Returns the serial read, nil when unanswered.
+    @discardableResult
+    func fetchPumpInformation() -> UInt32? {
         guard let apiResponse = bluetooth.write(ApiVersionRequest()) else {
             logger.error("Failed to fetch apiVersion")
-            return
+            return nil
         }
 
         state.pumpState.apiVersion = apiResponse.getApiVersion()
 
         guard let pumpVersionResponse = bluetooth.write(PumpVersionBRequest()) else {
             logger.error("Failed to fetch PumpVersionB")
-            return
+            return nil
         }
 
         let serial = pumpVersionResponse.serialNumber
@@ -145,6 +147,7 @@ extension TandemPumpManager {
 //        BleSoftwareInfoRequest
         // PumpVersionBRequest
         // ApiVersionRequest
+        return serial
     }
 
     func fetchSuspendStatus(completion: @escaping (Bool?) -> Void) {

@@ -153,6 +153,31 @@ import XCTest
         XCTAssertFalse(bluetooth.didSend(DismissNotificationRequest.self))
     }
 
+    func testAcknowledgingAnAlertTheDriverRaisedSendsNothingToThePumpAndIsNotUnrecognized() {
+        attach()
+
+        for identifier in [
+            TandemPumpManager.pumpClockSkewAlertIdentifier,
+            TandemPumpManager.heldHistoryAlertIdentifier,
+            TandemPumpManager.pumpRecallAlertIdentifier,
+        ] {
+            let content = Alert.Content(title: identifier, body: identifier, acknowledgeActionButtonLabel: "OK")
+            let alert = Alert(
+                identifier: TandemPumpManager.alertIdentifier(identifier),
+                foregroundContent: content,
+                backgroundContent: content,
+                trigger: .immediate,
+                interruptionLevel: .timeSensitive
+            )
+            XCTAssertNil(acknowledge(alert), identifier)
+        }
+        delegateQueue.sync {}
+
+        XCTAssertFalse(bluetooth.didSend(DismissNotificationRequest.self))
+        let unrecognized = delegate.deviceLogEntries.filter { $0.message.contains("unrecognized identifier") }
+        XCTAssertEqual(unrecognized.map(\.message), [])
+    }
+
     func testARefusedDismissalOfAnAlertThePumpAlreadyClearedIssuesNothing() throws {
         attach()
         let alert = try issueLowInsulinAlert()

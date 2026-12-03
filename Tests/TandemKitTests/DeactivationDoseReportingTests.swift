@@ -38,7 +38,7 @@ import XCTest
     }
 
     /// 1 U/hr until 14:00 and 2 U/hr after, on the host and the pump alike.
-    private func startManager() {
+    private func startManager(hostSetsQueue: Bool = true) {
         let schedule = BasalRateSchedule(dailyItems: [
             RepeatingScheduleValue(startTime: 0, value: 1.0),
             RepeatingScheduleValue(startTime: .hours(14), value: 2.0)
@@ -54,7 +54,9 @@ import XCTest
         delegate.journalClock = clock
         delegateQueue = DispatchQueue(label: "deactivation-dose-reporting-test")
         manager.pumpManagerDelegate = delegate
-        manager.delegateQueue = delegateQueue
+        if hostSetsQueue {
+            manager.delegateQueue = delegateQueue
+        }
         delegateQueue.sync {}
 
         bluetooth.stub(CurrentBasalStatusRequest.self) { [unowned self] _ in
@@ -354,6 +356,25 @@ import XCTest
         XCTAssertEqual(batch.events.map(\.type), [.replaceComponent(componentType: .pump)])
         XCTAssertEqual(batch.events.first?.title, "Pump Removed")
         XCTAssertEqual(batch.events.first?.date, clock.now)
+        let order = lastBatchAndDeactivation()
+        XCTAssertLessThan(try XCTUnwrap(order.batch), try XCTUnwrap(order.willDeactivate))
+        XCTAssertEqual(delegate.willDeactivateCount, 1)
+    }
+
+    /// Loop next-dev sets no delegate queue, and its integration run deleted a manager within a second of pairing it.
+    func testAHostThatSetsNoQueueAndDeletesWithinTheGraceHearsWhatWasHeldThenTheRemoval() throws {
+        startManager(hostSetsQueue: false)
+        let held = NewPumpEvent.pumpAdded(date: clock.now)
+        manager.emitPumpEvents([held], replacePendingEvents: false)
+        XCTAssertEqual(manager.heldPumpEventBatchCount, 1)
+
+        deactivate()
+        let drained = expectation(description: "main queue drained")
+        DispatchQueue.main.async { drained.fulfill() }
+        wait(for: [drained], timeout: 5)
+
+        XCTAssertEqual(manager.heldPumpEventBatchCount, 0)
+        XCTAssertEqual(delegate.pumpEventBatches.flatMap(\.events).map(\.title), [held.title, "Pump Removed"])
         let order = lastBatchAndDeactivation()
         XCTAssertLessThan(try XCTUnwrap(order.batch), try XCTUnwrap(order.willDeactivate))
         XCTAssertEqual(delegate.willDeactivateCount, 1)
