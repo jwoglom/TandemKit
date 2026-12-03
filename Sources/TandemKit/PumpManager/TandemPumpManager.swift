@@ -2196,6 +2196,10 @@ public class TandemPumpManager: PumpManager, Pluggable {
         #endif
         bluetooth.deactivate()
         telemetryScheduler.cancelAll()
+        // Loop next-dev, deleting within the grace of setting a delegate with no queue, lost what was held for it.
+        if pumpDelegate.delegate != nil, !hasDelegateQueue {
+            await MainActor.run { adoptMainQueueIfTheHostSetNone() }
+        }
         finalizeHeldDosesForDeactivation()
 
         // A turn on the delegate queue, behind the batches above, so the host stores them before deleting.
