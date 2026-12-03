@@ -161,10 +161,11 @@ import XCTest
             TandemPumpManager.heldHistoryAlertIdentifier,
             TandemPumpManager.pumpRecallAlertIdentifier,
         ] {
+            let content = Alert.Content(title: identifier, body: identifier, acknowledgeActionButtonLabel: "OK")
             let alert = Alert(
                 identifier: TandemPumpManager.alertIdentifier(identifier),
-                foregroundContent: nil,
-                backgroundContent: nil,
+                foregroundContent: content,
+                backgroundContent: content,
                 trigger: .immediate,
                 interruptionLevel: .timeSensitive
             )
