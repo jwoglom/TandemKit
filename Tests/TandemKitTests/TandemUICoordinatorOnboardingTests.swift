@@ -90,6 +90,27 @@ import XCTest
         wait(for: [recorder.done], timeout: 5)
     }
 
+    func testSavingTheInsulinTypeFromSettingsReturnsToSettings() {
+        let manager = TandemPumpManager(state: TandemPumpManagerState(rawValue: [:]), bluetooth: StubPumpBluetooth())
+        let coordinator = TandemUICoordinator(pumpManager: manager, colorPalette: palette, allowDebugFeatures: false)
+        coordinator.screenStack = [.pumpSettings, .insulinType]
+
+        coordinator.insulinTypeConfirmed(.humalog, isOnboarded: true)
+
+        XCTAssertEqual(manager.state.insulinType, .humalog)
+        XCTAssertEqual(coordinator.screenStack, [.pumpSettings])
+    }
+
+    func testChoosingTheInsulinTypeDuringSetupGoesOnToSoundSettings() {
+        let coordinator = makeSetupCoordinator()
+        coordinator.screenStack = [.setup, .insulinType]
+
+        coordinator.insulinTypeConfirmed(.novolog, isOnboarded: false)
+
+        XCTAssertEqual(coordinator.pumpManager.state.insulinType, .novolog)
+        XCTAssertEqual(coordinator.screenStack, [.setup, .insulinType, .soundSettings])
+    }
+
     func testPairingHandsTheManagerToTheHostCreatedThenOnboarded() {
         let coordinator = makeSetupCoordinator()
         let host = OnboardingHost()

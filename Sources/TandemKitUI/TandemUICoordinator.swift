@@ -196,13 +196,7 @@ class TandemUICoordinator: UINavigationController, PumpManagerOnboarding, Comple
                 label: !isOnboarded ? String(localized: "Continue", comment: "continue") :
                     String(localized: "Save", comment: "save"),
                 didConfirm: { [weak self] type in
-                    guard let self else { return }
-                    self.pumpManager.state.insulinType = type
-                    self.pumpManager.notifyDelegateStateUpdated()
-
-                    if !isOnboarded {
-                        self.navigateTo(.soundSettings)
-                    }
+                    self?.insulinTypeConfirmed(type, isOnboarded: isOnboarded)
                 }
             )
             return hostingController(
@@ -397,6 +391,17 @@ class TandemUICoordinator: UINavigationController, PumpManagerOnboarding, Comple
         }
     }
 
+    func insulinTypeConfirmed(_ type: InsulinType, isOnboarded: Bool) {
+        pumpManager.state.insulinType = type
+        pumpManager.notifyDelegateStateUpdated()
+
+        if isOnboarded {
+            navigateBack()
+        } else {
+            navigateTo(.soundSettings)
+        }
+    }
+
     func stepFinished() {
         if let nextStep = currentScreen.next() {
             navigateTo(nextStep)
@@ -482,6 +487,13 @@ extension TandemUICoordinator: TandemUINavigator {
         viewController.isModalInPresentation = false
         pushViewController(viewController, animated: true)
         viewController.view.layoutSubviews()
+    }
+
+    func navigateBack() {
+        if screenStack.count > 1 {
+            screenStack.removeLast()
+        }
+        popViewController(animated: true)
     }
 
     func resetNavigationTo(_ screens: [TandemScreen]) {
