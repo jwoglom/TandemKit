@@ -98,7 +98,7 @@ extension TandemPumpManager {
         guard warrants != state.heldHistoryAlertIssued else { return }
 
         let identifier = Self.alertIdentifier(Self.heldHistoryAlertIdentifier)
-        pumpDelegate.notify { delegate in
+        notifyHost { delegate in
             guard let delegate, warrants != self.state.heldHistoryAlertIssued else { return }
 
             if warrants {

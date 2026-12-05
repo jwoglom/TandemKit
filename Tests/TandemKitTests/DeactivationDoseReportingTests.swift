@@ -371,6 +371,20 @@ import XCTest
         XCTAssertEqual(delegate.willDeactivateCount, 1)
     }
 
+    /// Loop saves `rawValue` on every state update, so one that reached it after the deletion (from a
+    /// history pass still running) wrote the deleted manager's saved state back.
+    func testNothingReachesTheHostAfterItIsAskedToDeleteTheManager() throws {
+        startManager()
+
+        deactivate()
+        manager.notifyDelegateStateUpdated()
+        manager.waitForDelegateCalls()
+
+        let deletion = try XCTUnwrap(lastBatchAndDeactivation().willDeactivate)
+        XCTAssertEqual(delegate.journal.last?.index, deletion, "a delegate call after the deletion")
+        XCTAssertEqual(delegate.willDeactivateCount, 1)
+    }
+
     func testAManagerThatNeverReadAPumpReportsNoneRemoved() {
         startManager()
         manager.state.lastPumpSerial = nil

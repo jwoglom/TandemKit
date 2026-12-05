@@ -131,7 +131,7 @@ extension TandemPumpManager {
         case let previous? where previous != serial:
             logger.warning("A different pump is paired; reporting a pump replacement")
             emitPumpEvents([NewPumpEvent.pumpReplacement(date: now)], replacePendingEvents: false)
-            pumpDelegate.notify { await $0?.pumpManagerPumpWasReplaced(self) }
+            notifyHost { await $0?.pumpManagerPumpWasReplaced(self) }
         default:
             break
         }
@@ -658,7 +658,7 @@ extension TandemPumpManager {
 
         // Cleared here, not in the delegate call: every batch flushes, and several can go out before it runs.
         state.lastReservoirReadingNeedsReport = false
-        pumpDelegate.notify { delegate in
+        notifyHost { delegate in
             guard let delegate = delegate else {
                 self.logger.warning("No pump delegate; holding reservoir reading until one attaches")
                 if self.state.lastReservoirReading?.startDate == reading.startDate {
@@ -1065,7 +1065,7 @@ extension TandemPumpManager {
 
         let minutes = max(1, Int((abs(state.pumpClockOffset) / 60).rounded()))
         let identifier = Self.alertIdentifier(Self.pumpClockSkewAlertIdentifier)
-        pumpDelegate.notify { delegate in
+        notifyHost { delegate in
             guard let delegate, skewed != self.state.pumpClockSkewAlertIssued else { return }
 
             if skewed {

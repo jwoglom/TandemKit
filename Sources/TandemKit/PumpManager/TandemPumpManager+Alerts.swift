@@ -140,7 +140,7 @@ extension TandemPumpManager {
     /// dismissal failed is forgotten as issued: the reconciler issues it again while the pump raises it.
     func issueAgainAfterFailedAcknowledgement(_ alertIdentifier: String) {
         logger.warning("Acknowledgement of \(alertIdentifier) did not reach the pump; issuing it again while the pump raises it")
-        pumpDelegate.notify { _ in
+        notifyHost { _ in
             guard self.state.issuedAlertIdentifiers.remove(alertIdentifier) != nil else { return }
             self.notifyDelegateStateUpdated()
         }
@@ -197,7 +197,7 @@ extension TandemPumpManager {
         let fetchedCategories = bundle.fetchedCategories
         let surfacedCategories = surfacedAlertCategories
 
-        pumpDelegate.notify { delegate in
+        notifyHost { delegate in
             guard let delegate else {
                 self.logger.warning("No pump delegate; deferring alert reconciliation")
                 return

@@ -78,6 +78,27 @@ public class TandemPumpManager: PumpManager, Pluggable {
     // unserialized swaps of oldState release the same snapshot twice.
     private let publishLock = NSLock()
 
+    // Set by the delegate call that asks the host to delete the manager. The host may still save
+    // `rawValue` on any call that reaches it after that (Loop wrote its deleted manager's state back
+    // when a history pass running at the deletion reported after it), so `notifyHost` drops them.
+    private let deletionLock = NSLock()
+    private var _hostWasAskedToDelete = false
+    var hostWasAskedToDelete: Bool {
+        deletionLock.lock()
+        defer { deletionLock.unlock() }
+        return _hostWasAskedToDelete
+    }
+
+    /// `pumpDelegate.notify`, but a block that comes after the one asking the host to delete the
+    /// manager does nothing.
+    @discardableResult
+    func notifyHost(_ block: @escaping (PumpManagerDelegate?) async -> Void) -> Task<Void, Never> {
+        pumpDelegate.notify { [weak self] delegate in
+            guard self?.hostWasAskedToDelete != true else { return }
+            await block(delegate)
+        }
+    }
+
     // Those queues all read and write state. It holds class references (UnfinalizedDose), so an
     // unserialized write can over-release them; `_modify` keeps `state.x = y` one locked access.
     private let stateLock = NSRecursiveLock()
@@ -448,7 +469,7 @@ public class TandemPumpManager: PumpManager, Pluggable {
 
         // Attaching sends the status that went out before the host adopted the manager.
         if canNotifyDelegate {
-            pumpDelegate.notify { [weak self] delegate in
+            notifyHost { [weak self] delegate in
                 guard let self, let delegate else { return }
 
                 if includingState {
@@ -475,7 +496,7 @@ public class TandemPumpManager: PumpManager, Pluggable {
 
     private func notifyPumpManagerDelegateOfError(_ error: PumpCommError) {
         guard canNotifyDelegate else { return }
-        pumpDelegate.notify { delegate in
+        notifyHost { delegate in
             await delegate?.pumpManager(self, didError: PumpManagerError.communication(error))
         }
     }
@@ -2186,9 +2207,14 @@ public class TandemPumpManager: PumpManager, Pluggable {
         telemetryScheduler.cancelAll()
         finalizeHeldDosesForDeactivation()
 
-        // Behind the batches above, so the host stores them before deleting.
-        await pumpDelegate.notify { _ in }.value
-        await pumpManagerDelegate?.pumpManagerWantsDeletion(self)
+        // Behind the batches above, so the host stores them before deleting, and ahead of anything a
+        // pass still running reports, which `notifyHost` then drops.
+        await notifyHost { [self] delegate in
+            deletionLock.lock()
+            _hostWasAskedToDelete = true
+            deletionLock.unlock()
+            await delegate?.pumpManagerWantsDeletion(self)
+        }.value
     }
 
     /// A setup flow left before the host was handed the manager (#603). Nothing owns it from here, so
@@ -3136,7 +3162,7 @@ extension TandemPumpManager {
         pendingPumpClockAdjustmentLock.unlock()
         guard !adjustments.isEmpty else { return }
 
-        pumpDelegate.notify { delegate in
+        notifyHost { delegate in
             for adjustment in adjustments {
                 await delegate?.pumpManager(self, didAdjustPumpClockBy: adjustment)
             }
@@ -3159,7 +3185,7 @@ extension TandemPumpManager {
     }
 
     private func deliverPumpEventBatches(_ batches: [PendingPumpEventBatch]) {
-        pumpDelegate.notify { delegate in
+        notifyHost { delegate in
             guard let delegate = delegate else {
                 // Front, to keep the emission order.
                 self.holdPumpEventBatches(batches, atFront: true)
