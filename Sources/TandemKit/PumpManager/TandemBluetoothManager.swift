@@ -13,10 +13,19 @@ class TandemBluetoothManager: NSObject, PumpBluetoothConnection {
 
     // Weak: the pump manager owns this bluetooth manager, so a strong back-reference here forms a
     // retain cycle that keeps a deleted TandemPumpManager (and its auto-reconnecting BLE session)
-    // alive forever. StubPumpBluetooth already models this as weak.
-    public weak var pumpManager: TandemPumpManager? {
-        didSet {
-            guard oldValue == nil, pumpManager != nil else { return }
+    // alive forever. StubPumpBluetooth already models this as weak. Read on both queues and cleared
+    // by deactivate() off them, so behind connectStateLock.
+    private weak var _pumpManager: TandemPumpManager?
+    public var pumpManager: TandemPumpManager? {
+        get { connectStateLock.lock()
+            defer { connectStateLock.unlock() }
+            return _pumpManager }
+        set {
+            connectStateLock.lock()
+            let previous = _pumpManager
+            _pumpManager = newValue
+            connectStateLock.unlock()
+            guard previous == nil, newValue != nil else { return }
             managerQueue.async { [weak self] in
                 guard let self, self.manager?.state == .poweredOn else { return }
                 self.autoReconnect()
@@ -25,7 +34,18 @@ class TandemBluetoothManager: NSObject, PumpBluetoothConnection {
     }
 
     private(set) var manager: CBCentralManager?
-    private var peripheral: CBPeripheral?
+
+    // Written on commandQueue (startConnect) and managerQueue (didConnect, a scan's startConnect),
+    // and read from both and from disconnect() off either, so behind connectStateLock too.
+    private var _peripheral: CBPeripheral?
+    private var peripheral: CBPeripheral? {
+        get { connectStateLock.lock()
+            defer { connectStateLock.unlock() }
+            return _peripheral }
+        set { connectStateLock.lock()
+            _peripheral = newValue
+            connectStateLock.unlock() }
+    }
 
     // Read from the command queue and from setup tasks on global queues, written on managerQueue,
     // so the reference access goes through connectStateLock. The lock only covers get/set of the
@@ -48,7 +68,20 @@ class TandemBluetoothManager: NSObject, PumpBluetoothConnection {
         return _peripheralManager === candidate
     }
 
-    private var scanCompletion: ((_ result: TandemPumpScan) -> Void)?
+    // Set and cleared from the scan screen on main and from command jobs, read by didDiscover on
+    // managerQueue; guarded by connectStateLock.
+    private var _scanCompletion: ((_ result: TandemPumpScan) -> Void)?
+    private var scanCompletion: ((_ result: TandemPumpScan) -> Void)? {
+        get { connectStateLock.lock()
+            defer { connectStateLock.unlock() }
+            return _scanCompletion }
+        set { connectStateLock.lock()
+            let replaced = _scanCompletion
+            _scanCompletion = newValue
+            connectStateLock.unlock()
+            // Released after the unlock, so nothing a scan's closure captured deinits under the lock.
+            withExtendedLifetime(replaced) {} }
+    }
     // Set on commandQueue or managerQueue, taken on managerQueue; guarded by connectStateLock.
     private var _connectCompletion: ((Error?) -> Void)?
 
@@ -157,10 +190,14 @@ class TandemBluetoothManager: NSObject, PumpBluetoothConnection {
 
     /// A peripheral CoreBluetooth reports connected, with a peripheral manager from setup.
     private var hasLiveSession: Bool {
+        connectStateLock.lock()
+        let peripheral = _peripheral
+        let hasPeripheralManager = _peripheralManager != nil
+        connectStateLock.unlock()
         guard let peripheral else {
             return false
         }
-        return peripheral.state == .connected && peripheralManager != nil
+        return peripheral.state == .connected && hasPeripheralManager
     }
 
     /// Drops the now-invalid peripheral manager and publishes the change, so nothing above goes on
@@ -722,8 +759,11 @@ extension TandemBluetoothManager: CBCentralManagerDelegate {
             return
         }
 
-        self.peripheral = peripheral
-        peripheralManager = TandemPeripheralManager(self, peripheral, pumpManager, completion)
+        let session = TandemPeripheralManager(self, peripheral, pumpManager, completion)
+        connectStateLock.lock()
+        _peripheral = peripheral
+        _peripheralManager = session
+        connectStateLock.unlock()
 
         peripheral.discoverServices(ServiceUUID.all)
     }
