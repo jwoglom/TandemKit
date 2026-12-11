@@ -7,6 +7,11 @@ Sources read: dnzxy/Trio `feat/trio-on-watch` @ `ffa2351` (its `docs/trio-on-wat
 `feat/trio-on-watch` (LoopKit#687), this repo at `3c683f1`, and jwoglom-osaid/Trio `dev` (the Trio fork that embeds
 TandemKit).
 
+Hardware facts, from the maintainer (2026-12-11): a Mobi does not accept a second device with an existing pairing key,
+and it does not accept two devices connected at once. Every move of the pump between phone and watch is a full
+re-pairing. On a Mobi, pairing needs the pump on its wireless charging pad, a double-press of its button, and the
+6-digit pairing code (TandemKitUI's pairing steps).
+
 ## How Trio on Watch works
 
 The watch does not stay in touch with the pump through the phone. The phone **lends** the pump to the watch:
@@ -73,21 +78,55 @@ TandemKit issues no LoopKit alerts, which is stale now (see "LoopKit alerts" in 
   the other 270-odd `readUint32` call sites, which have not been checked). The watch branch's own rule V3-3 asks for
   fixed-width integers on the watch path.
 
-### B. Connecting from a second device (medium; needs hardware)
+### B. Pairing on the watch at every hand-off (large; changes the hand-off itself)
 
-- **Reconnecting is cheap.** With a derived secret, authentication is only `Jpake3SessionKey` and
-  `Jpake4KeyConfirmation`: HKDF and HMAC on a fresh server nonce, with no elliptic-curve math. Any central that holds
-  `derivedSecret` can authenticate.
-- **What isn't known:**
-  - whether the pump accepts that from a different central;
-  - whether a Mobi accepts a second central while the first is connected.
-- **Export without the Bluetooth identity.** `peripheralUuid` is a per-device CoreBluetooth identifier, so the export
-  must leave it out, the same way Medtrum leaves out `peripheralIdentifier`. The watch has to find the pump by
-  scanning, by serial or advertised name, not by the phone's UUID. Its own handle then goes in `localState`.
-  `takeControlNeedsSearch` is true until the watch has one, since scanning works only in the foreground.
-- **`derivedSecret` handling.**
-  - It is stored in plain form in `rawValue`, and the grant would carry it over WatchConnectivity.
-  - It is also printed into the debug description (`PumpState.swift:117`). That should be fixed regardless.
+The export can't carry the pairing. `derivedSecret`, `serverNonce` and `peripheralUuid` are left out, and the watch
+pairs from scratch. That changes the shape of the hand-off.
+
+**Every hand-off is a pairing ritual, both ways.**
+- **Start:** the phone releases. Then, with the watch app in the foreground, the user puts the Mobi on its pad,
+  double-presses it and types the code on the watch. Only then does the watch hold the pump.
+- **End:** the same on the phone.
+- **Take Back from a dead or lost watch:** the same on the phone. A user away from the pad can't take the pump back.
+  The pump runs its profile in the meantime, since Control-IQ is off. Both devices have to say so before Start.
+- **The intended use still works:** lend at home, then loop on the watch with the phone off or left behind.
+- **What doesn't work:** a hand-off on the move. The watch branch's drag-to-watch Start and its "Start, then go"
+  flow assume a hand-off that takes seconds.
+
+**Fresh JPAKE on the watch.**
+- The full exchange (`Jpake1a` to `Jpake4KeyConfirmation`) runs elliptic-curve math in SwiftECC and BigInt on the
+  watch's CPU. Series 6 and SE 2 are `arm64_32`.
+- It has to finish inside the pump's own round timeouts. Measure it on the slowest supported watch. If it is too
+  slow, there is no fallback: the pump has to be paired by the device that will control it.
+- `JpakeRound1Framing` is still unconfirmed against firmware on the phone (`CLAUDE.md` open work). On the watch it
+  stays so too.
+
+**Bluetooth pairing at the OS level.**
+- TandemKitUI's scan step tells the user to Forget the pump in iOS Bluetooth Settings when the phone is already
+  connected. So the phone's OS holds its own link or bond to the pump, and the phone has to let go of it before the
+  watch can pair.
+  - The release needs `cancelPeripheralConnection` and no reconnect. If the OS keeps a bond, the user may have to
+    Forget the pump on the phone, at every Start.
+  - Find out on hardware which of the two it is.
+- On watchOS a bond prompt is shown by the system. The watch branch's G7 text already asks the user to accept one.
+
+**A pairing API for the host.**
+- Today only `pairPump(code:peripheral:)` pairs, driven by TandemKitUI's scan and pairing steps.
+- The watch needs, without TandemKitUI:
+  - a scan that finds a Mobi on its pad;
+  - a call that pairs an adopted manager with a code, keeping its exported state;
+  - errors the host can show: `pairingCodeRejected`, a timeout, several pumps nearby.
+- `connectIfNeeded` already refuses a manager with no derived secret (`CLAUDE.md`, Pairing). An adopted manager stays
+  off the radio until it is paired, and never replays a code.
+- A take after a release is the same pairing on the phone. `takeControl()` can't connect on its own.
+
+**Pairing UI on the watch.** Trio needs new watch screens: a 6-digit entry, the pad and double-press steps, the
+two-beep check, the code-rejected path, and the several-pumps-nearby notice.
+
+**Setup's pairing checks.** `readDeliveryForSetup` runs the recall check and records the pre-service history floor
+(`preServiceThroughSequenceNum`). A pairing at a take or an adopt should take the floor the same way (design 1 under
+E). It should not run onboarding again: `applyOnboardingSettings` and `turnOffControlIQForSetup`. The pump keeps its
+profile, limits and clock across the re-pair.
 
 ### C. Connect on demand (large)
 
@@ -129,27 +168,32 @@ What is needed:
   `writePumpTime`, the cartridge wizard and alert acknowledgement included.
 - **A take** starts this manager's dose booking afresh, as Medtrum's does.
 
-**Detecting another controller.** Tandem has better evidence than Medtrum:
-- `bolusId` and `tempRateId` are pump counters;
-- every record has a history sequence number.
+**Detecting another controller.** The pump enforces exclusivity, which is stronger than either OmnipodKit's
+session counter or MedtrumKit's inference. Only the last device to pair can connect. A device whose pairing was
+replaced fails authentication. It is not refused partway through a session.
 
-At each connect, before any command, compare the following against what this manager last knew. Anything new that
-this manager didn't command means another controller ran the pump:
-- `LastBolusStatus` / `CurrentBolusStatus` `bolusId`;
-- the temp's `tempRateId`;
-- the history's newest sequence number with the record types in between.
+- **When this manager's key no longer works:** a reconnect with the derived secret fails at key confirmation. Today
+  TandemKit treats that as `noResponse` on any connect after the first pairing, and the auto-reconnect retries it
+  with backoff. Instead it needs to:
+  - give a "pairing replaced" result;
+  - set `refusesSessions` and `foreignSessionDetectedAt`;
+  - stop reconnecting.
 
-**Pump-started boluses.** Unlike a pod or patch, a Tandem pump starts boluses itself: the quick bolus button and the
-t:slim screen.
-- `BolusSource` tells `quickBolus` / `gui` from `bluetoothRemoteBolus`. Only a Bluetooth bolus (or temp, or
-  suspend) that isn't ours is foreign.
-- A quick bolus is the user's and is reported as now.
-- The quick bolus button should stay off for a loan unless that is decided otherwise.
-- Tandem's own app (Mobi app / t:connect) is a third possible controller. It is detected the same way.
-
-**Recommendation.** Fail closed as OmnipodKit and MedtrumKit do (`refusesSessions`, nothing sent), with the
-superseding window for the phone's Take Back. Hardware has to show what a Mobi does when two centrals both hold the
-secret.
+  The watch host then persists `stopped(foreignSession)` and alerts, as it does for a pod. The radio glitch at that
+  round (the first-pairing case in `CLAUDE.md`) means one failure can't decide it. Confirm with a second attempt, or
+  with a different signature (the Mobi drops the link): only hardware can tell which the firmware gives.
+- **Does a new pairing revoke the old key?** If a pairing doesn't revoke it, a stale device could reconnect once the
+  new one drops its link, and kit-side detection is still needed.
+- **Stale devices are covered either way:** a stale watch after Take Back, a stale phone after Start, and Tandem's
+  own app re-paired by the user.
+- **Still worth checking at each connect:** the `bolusId` and `tempRateId` counters and the newest history sequence
+  number, against what this manager last knew. A Bluetooth bolus (`BolusSource.bluetoothRemoteBolus`), temp or
+  suspend this manager didn't command, in a stretch it held the pump, is an alarm: something had the key.
+- **Pump-started boluses:** a quick bolus (`BolusSource.quickBolus`) or a t:slim screen bolus (`gui`) is the user's,
+  not another controller's. It is reported as now. The quick bolus button should stay off for a loan unless decided
+  otherwise.
+- **The superseding window has no use here:** the phone's Take Back re-pairs, which locks the watch out at once. The
+  `takeControl(supersedingAnotherControllerUntil:)` and `takeControlLiftingRefusal()` calls reduce to "pair now".
 
 **Odometer.** Tandem has no pulse-level delivered total:
 - `InsulinStatus.currentInsulinAmount` is whole units;
@@ -235,6 +279,14 @@ Mostly mechanical, following Medtrum:
   - embed `TandemKit-watchOS` in the watch target;
   - add it to `scripts/check-watch-frameworks.sh`;
   - add `bluetooth-central`, which is already behind `TRIO_ON_WATCH`.
+- The loan state machine has to wait on the user:
+  - **Grant and pairing:** the grant expires 30 s after it is sent (V2-1), and a pairing takes minutes. So the
+    watch accepts the grant, then pairs. It holds the loan but not the pump until the pairing succeeds. That is a
+    state with no commander, so the not-looping alarms are armed (V2-12).
+  - **A failed or abandoned pairing:** leaves the phone's key in place if a new pairing is what revokes it (hardware
+    question 1). So Take Back there is a plain take, not a re-pair.
+  - **End and Take Back:** both become pairings on the phone, with the same screens TandemKitUI already has.
+  - **Before Start:** both devices say that the pad is needed to get the pump back.
 - Start preconditions:
   - Control-IQ off;
   - no bolus running;
@@ -246,13 +298,18 @@ Mostly mechanical, following Medtrum:
 
 ## What only hardware can answer
 
-1. Whether a Mobi authenticates a second central with an existing derived secret, and whether that invalidates the
-   first.
-2. Whether a Mobi accepts two centrals at once. If it does, exclusivity rests on the kits alone.
-3. Whether connect, authenticate, sync and `SetTempRate` with its readback fit a watchOS background wake. Pump connect
-   latency on watchOS.
-4. Whether the pump's notifications on an idle link wake the watch the way Medtrum's did.
-5. The watch branch's own M8 items (E1 TestFlight, E2 wake budget), which nothing on that branch has passed yet: its
+Answered: a second device can't use the same key, and two devices can't be connected at once.
+
+Still open:
+1. Does pairing a new device revoke the old device's key, or only take the link?
+2. Does the phone keep an OS-level bond the user has to Forget before the watch can pair?
+3. What does the stale device's failed authentication look like (a link drop at key confirmation, or a
+   `Jpake4KeyConfirmation` digest mismatch), and can a single radio glitch mimic it?
+4. How long does fresh JPAKE take on an `arm64_32` watch, and does it beat the pump's round timeouts?
+5. Do connect, authentication, the status reads and `SetTempRate` with its readback fit a watchOS background wake?
+   What is the pump connect latency on watchOS?
+6. Do the pump's notifications on an idle link wake the watch the way Medtrum's did?
+7. The watch branch's own M8 items (E1 TestFlight, E2 wake budget), which nothing on that branch has passed yet: its
    readiness assessment is "not ready for in-vivo use".
 
 ## Size
@@ -261,9 +318,10 @@ Mostly mechanical, following Medtrum:
 |---|---|
 | Merge TandemKit into the watch branch's Trio | Small, but two forks to reconcile |
 | A. watchOS target and compile fixes | Small (days) |
-| B. Second-central connect, export and adopt | Medium, gated on hardware question 1 |
+| B. Re-pairing at every hand-off: host pairing API, fresh JPAKE on watchOS, the floor at pairing | Large, gated on hardware questions 1, 2 and 4 |
+| Trio: watch pairing screens; the state machine reworked for a hand-off that waits on the user | Medium to large |
 | C. Connect-on-demand mode and trimmed sync | Large |
-| D. Release, take, foreign detection, history odometer | Large; Medtrum's equivalent was about 1.7k lines with tests |
+| D. Release, take, a "pairing replaced" state, history odometer | Medium: the pump enforces exclusivity |
 | E. Ledger floor at take (design 1) | Medium; design 2 is large |
 | Trio glue | Small to medium |
 
