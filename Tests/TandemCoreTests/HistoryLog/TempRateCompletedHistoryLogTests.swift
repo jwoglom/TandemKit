@@ -7,25 +7,29 @@ final class TempRateCompletedHistoryLogTests: XCTestCase {
         let expected = TempRateCompletedHistoryLog(
             pumpTimeSec: 579784686,
             sequenceNum: 449606,
+            stopReason: 3,
             tempRateId: 21,
             timeLeft: 0
-        )
+        ).withHeaderHighNibble(1)
 
-        _ = HistoryLogMessageTester.testSingle(
+        let parsed = HistoryLogMessageTester.testSingle(
             "0f10eecf8e2246dc060003001500000000000000000000000000",
             expected
         )
-        // no cargo round-trip: bytes 10-11 carry unparsed data (0x0003 LE) that buildCargo does
-        // not reproduce
+        MessageTester.assertHexEquals(expected.cargo, parsed.cargo)
+        XCTAssertEqual(parsed.stopReason, 3)
+        XCTAssertEqual(parsed.tempRateId, 21)
     }
 
     func testBuiltCargoParsesBackToItsFields() {
-        let built = TempRateCompletedHistoryLog(pumpTimeSec: 579784686, sequenceNum: 449606, tempRateId: 21, timeLeft: 1200)
+        let built = TempRateCompletedHistoryLog(pumpTimeSec: 579784686, sequenceNum: 449606, stopReason: 8, tempRateId: 21, timeLeft: 1200)
 
         let parsed = TempRateCompletedHistoryLog(cargo: built.cargo)
 
+        XCTAssertEqual(parsed.stopReason, 8)
         XCTAssertEqual(parsed.tempRateId, 21)
         XCTAssertEqual(parsed.timeLeft, 1200)
         XCTAssertEqual(parsed.sequenceNum, 449606)
+        MessageTester.assertHexEquals(built.cargo, parsed.cargo)
     }
 }
