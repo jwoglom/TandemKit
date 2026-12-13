@@ -204,6 +204,32 @@ final class DeviceHandoffIntegrationTests: ConformanceTestCase {
         XCTAssertEqual(finalizedBolusRaws(watch), [watchBolus], "what the phone gave between the loans is the phone's to report")
     }
 
+    func testPairingWhileTheReplacedKeyIsStillBeingTriedPairsAfresh() throws {
+        let phone = try stagePhone()
+        try release(phone)
+        let watch = try adoptOnWatch(from: phone)
+        XCTAssertNil(try pairToTake(watch))
+        _ = try harness.sync(watch)
+        try release(watch)
+
+        // As off the harness: the wait for a connect ends before the handshake's wait for its last answer does.
+        VirtualPump.connectTimeout = .seconds(3)
+        VirtualPump.responseTimeout = .seconds(12)
+        let mark = try logMark()
+        phone.manager.takeControl()
+        // Seeding the next key before this handshake reads its own would hand it the next one.
+        try IntegrationWait.until("the pump to leave the phone's replaced key unanswered", timeout: 30) {
+            try self.harness.requestsSeen(since: mark).last?.message == "Jpake4KeyConfirmationRequest"
+        }
+
+        XCTAssertNil(try pairToTake(phone))
+
+        XCTAssertTrue(phone.manager.state.isConnected, "a pairing reported done must have its own session up")
+        XCTAssertTrue(try harness.client.snapshot().auth.authenticated)
+        XCTAssertTrue(phone.manager.state.controlHandoff.isHolding)
+        XCTAssertEqual(phone.delegate.controlBecameReadyCount, 1)
+    }
+
     func testALentPumpsControllerLearnsItsLenderPairedAgain() throws {
         let phone = try stagePhone()
         try release(phone)

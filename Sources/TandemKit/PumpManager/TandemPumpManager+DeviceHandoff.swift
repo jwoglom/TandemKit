@@ -146,7 +146,8 @@ extension TandemPumpManager: ExclusiveDeviceControl {
         // `.taking` lets this job's connect through; the pairing's session is up, so it writes nothing.
         state.controlHandoff = .taking(since: now)
         bluetooth.ensureConnected { error in
-            if let error {
+            // A link up with no key is no pairing, and nothing would reconnect it.
+            if let error = error ?? (self.isPaired ? nil : PumpCommError.pumpNotConnected) {
                 self.requirePairing()
                 completion(error)
                 return

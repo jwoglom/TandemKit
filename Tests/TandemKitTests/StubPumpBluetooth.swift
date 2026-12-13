@@ -178,10 +178,16 @@ final class StubPumpBluetooth: PumpBluetoothConnection {
     var holdsConnectCompletion = false
     private(set) var heldConnectCompletion: ((Error?) -> Void)?
 
+    /// What a pairing's handshake leaves an unpaired manager; nil for a link that comes up without one.
+    var pairingKey: Data? = Data(repeating: 0x5A, count: 32)
+
     func connect(_: CBPeripheral, completion: @escaping (Error?) -> Void) {
         guard !holdsConnectCompletion else {
             heldConnectCompletion = completion
             return
+        }
+        if connectError == nil, let pairingKey, let pumpManager, pumpManager.state.pumpState.derivedSecret == nil {
+            pumpManager.state.pumpState.derivedSecret = pairingKey
         }
         completion(connectError)
     }

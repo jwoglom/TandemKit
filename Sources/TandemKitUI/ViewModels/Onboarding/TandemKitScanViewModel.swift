@@ -104,6 +104,10 @@ class TandemKitScanViewModel: ObservableObject {
     }
 
     func checkForConnectedPump() {
+        // While taking, the link is the driver's own retry with the key held, which the pairing's connect drops.
+        if takesControl, pumpManager?.state.controlHandoff.isTaking == true {
+            return
+        }
         guard currentPhase == .mobiOnPad, !isConnectedElsewhere, !isMultiplePumpsFound,
               Date() >= connectedCheckSilencedUntil,
               let name = pumpManager?.bluetooth.connectedPumpNames().first

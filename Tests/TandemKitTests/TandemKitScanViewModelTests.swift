@@ -38,6 +38,31 @@ import XCTest
         XCTAssertFalse(viewModel.isConnectedElsewhere)
     }
 
+    private func takingViewModel(_ handoff: ControlHandoff) -> TandemKitScanViewModel {
+        let bluetooth = StubPumpBluetooth()
+        bluetooth.connectedNames = ["Tandem Mobi 1234"]
+        var state = TandemPumpManagerState(rawValue: [:])
+        state.controlHandoff = handoff
+        let manager = TandemPumpManager(state: state, bluetooth: bluetooth)
+        return TandemKitScanViewModel(manager, takesControl: true, nextStep: {})
+    }
+
+    func testTheDriversOwnRetryWhileTakingRaisesNoForgetPrompt() {
+        let viewModel = takingViewModel(.taking(since: Date()))
+
+        viewModel.checkForConnectedPump()
+
+        XCTAssertFalse(viewModel.isConnectedElsewhere)
+    }
+
+    func testAPumpConnectedWhileAwaitingPairingStillRaisesTheForgetPrompt() {
+        let viewModel = takingViewModel(.needsPairing(since: Date()))
+
+        viewModel.checkForConnectedPump()
+
+        XCTAssertTrue(viewModel.isConnectedElsewhere)
+    }
+
     private func scanViewModel() -> TandemKitScanViewModel {
         let viewModel = TandemKitScanViewModel(nextStep: {})
         viewModel.codeStepSettleInterval = 0.05

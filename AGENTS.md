@@ -328,6 +328,11 @@ Watch are in [docs/trio-on-watch-mobi.md](docs/trio-on-watch-mobi.md).
 - A host with no scan screen pairs through `pairToTakeControl(code:searchingFor:)`, which takes any pump at its code
   step. A search held to the last digits of the serial in the advertised name found nothing at faketandem, whose
   name is not its serial's, and no pump's name is confirmed to be. Another pump refuses the code.
+- A pairing takes only a link it opened, or a session already up on a key still held. A reconnect's wait
+  (`connectTimeout`) ends about a second before its handshake's wait for `Jpake4KeyConfirmationResponse` does, so a
+  pairing queued behind a retry with a replaced key found that link up, reported the pump paired with no handshake,
+  and had already forgotten the key: nothing reconnected again. `connect` drops such a link first, and a take that
+  ends with no key held fails.
 - `deviceManagerControlDidBecomeReady` goes out once per take, from the first session after it.
 - A manager built from another's export (`adoptedFromAnotherController`, persisted) reports no history
   from before each of its pairings (`historyBeforePairing = .held`): the lender reported it. It has no way

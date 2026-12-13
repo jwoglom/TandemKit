@@ -305,6 +305,22 @@ import XCTest
         XCTAssertEqual(delegate.controlBecameReadyCount, 1)
     }
 
+    func testALinkThatComesUpWithoutAKeyIsNotAPairing() {
+        var state = pairedState()
+        state.controlHandoff = .needsPairing(since: clock.now)
+        start(state)
+        bluetooth.pairingKey = nil
+
+        let error = takeByPairing(serial: Self.pumpSerial)
+
+        guard case PumpCommError.pumpNotConnected? = error as? PumpCommError else {
+            return XCTFail("expected pumpNotConnected, got \(String(describing: error))")
+        }
+        XCTAssertTrue(manager.state.controlHandoff.needsPairing)
+        delegateQueue.sync {}
+        XCTAssertEqual(delegate.controlBecameReadyCount, 0)
+    }
+
     func testPairingAnotherPumpTakesNothing() {
         var state = pairedState()
         state.controlHandoff = .needsPairing(since: clock.now)

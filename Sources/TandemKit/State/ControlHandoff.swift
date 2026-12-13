@@ -46,7 +46,7 @@ public enum ControlHandoff: Equatable, RawRepresentable {
         return false
     }
 
-    var isTaking: Bool {
+    public var isTaking: Bool {
         if case .taking = self { return true }
         return false
     }

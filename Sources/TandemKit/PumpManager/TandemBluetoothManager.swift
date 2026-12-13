@@ -68,6 +68,7 @@ class TandemBluetoothManager: NSObject, PumpBluetoothConnection {
     }
     // Pairing runs JPAKE on top of the connect, and had no bound at all before it was a command job.
     var pairingTimeout: DispatchTimeInterval = .seconds(120)
+    private static let linkDropWait: DispatchTimeInterval = .seconds(5)
     // The in-flight connect attempt's wait group, so a disconnect / Bluetooth-off can cancel it and
     // release awaitConnect immediately rather than letting it block out its full timeout.
     // Guarded by connectStateLock because it is set on commandQueue and cancelled on managerQueue.
@@ -243,10 +244,19 @@ class TandemBluetoothManager: NSObject, PumpBluetoothConnection {
             // A job queued first may have connected a pump that already holds a key; a connect to a
             // peripheral already connected is never answered, so pairing would wait out its timeout.
             if self.hasLiveSession, self.peripheral?.identifier == peripheral.identifier {
-                self.logger.info("Pump already connected; pairing uses that session")
-                self.stopScan()
-                completion(nil)
-                return
+                if self.peripheralManager?.isSessionEstablished == true, self.pumpManager?.isPaired == true {
+                    self.logger.info("Pump already connected; pairing uses that session")
+                    self.stopScan()
+                    completion(nil)
+                    return
+                }
+                // A reconnect's wait ends a second before its handshake's does, and a pairing queued behind
+                // it took that link, still unanswered on a key since forgotten, for the pump paired.
+                self.logger.info("Dropping a link that is not this pairing's")
+                guard self.dropLink(on: manager) else {
+                    completion(PumpCommError.pumpNotConnected)
+                    return
+                }
             }
             // A dropped link leaves the attempt to the setup, which knows the round it lost: a Mobi
             // refuses a wrong code by dropping the link at key confirmation.
@@ -255,6 +265,23 @@ class TandemBluetoothManager: NSObject, PumpBluetoothConnection {
                 return nil
             })
         }
+    }
+
+    /// On `commandQueue`. False if the link is still up after `linkDropWait`: the disconnect lands on `managerQueue`.
+    private func dropLink(on manager: CBCentralManager) -> Bool {
+        guard let peripheral else {
+            return true
+        }
+        manager.cancelPeripheralConnection(peripheral)
+        let deadline = DispatchTime.now() + Self.linkDropWait
+        while hasLiveSession {
+            guard DispatchTime.now() < deadline else {
+                logger.error("The link did not drop within \(Self.linkDropWait)")
+                return false
+            }
+            Thread.sleep(forTimeInterval: 0.05)
+        }
+        return true
     }
 
     /// Only from an `awaitConnect` start, so `commandQueue` is waiting on this connect alone.
