@@ -41,11 +41,17 @@ class TandemKitSettingsViewModel: ObservableObject {
     let openQuickBolus: () -> Void
     let openAlertSettings: () -> Void
     let openTempBasal: () -> Void
+    let openHandoff: () -> Void
     let openDebug: () -> Void
     let openTroubleshootConnection: () -> Void
     let allowDebugFeatures: Bool
 
     var appName: String { HostApp.current.appName }
+
+    static func showsHandoff(in pumpManager: TandemPumpManager) -> Bool {
+        pumpManager.state.featureFlags.deviceHandoff || !pumpManager.state.controlHandoff.isHolding
+    }
+
     var algorithmName: String { HostApp.current.diyAlgorithmName }
 
     @Published var pumpState: PumpState? = nil
@@ -101,6 +107,8 @@ class TandemKitSettingsViewModel: ObservableObject {
     @Published var controlIQSupportEnabled: Bool = false
     @Published var quickBolusButtonSupportEnabled: Bool = false
     @Published var manualTempBasalSupportEnabled: Bool = false
+    /// Also while the pump is not held, whatever the flag: the way back is on that screen.
+    @Published var showsHandoff: Bool = false
     @Published var manualTempBasal: ManualTempBasalRow?
 
     /// Whether to warn that Control-IQ is running open-loop for want of a CGM. Only a pump we know
@@ -137,6 +145,7 @@ class TandemKitSettingsViewModel: ObservableObject {
         openQuickBolus: @escaping () -> Void,
         openAlertSettings: @escaping () -> Void,
         openTempBasal: @escaping () -> Void = {},
+        openHandoff: @escaping () -> Void = {},
         openDebug: @escaping () -> Void = {},
         openTroubleshootConnection: @escaping () -> Void = {},
         allowDebugFeatures: Bool = false
@@ -155,6 +164,7 @@ class TandemKitSettingsViewModel: ObservableObject {
         self.openQuickBolus = openQuickBolus
         self.openAlertSettings = openAlertSettings
         self.openTempBasal = openTempBasal
+        self.openHandoff = openHandoff
         self.openDebug = openDebug
         self.openTroubleshootConnection = openTroubleshootConnection
         self.allowDebugFeatures = allowDebugFeatures
@@ -162,6 +172,7 @@ class TandemKitSettingsViewModel: ObservableObject {
         controlIQSupportEnabled = pumpManager?.state.featureFlags.controlIQSupport ?? false
         quickBolusButtonSupportEnabled = pumpManager?.state.featureFlags.quickBolusButtonSupport ?? false
         manualTempBasalSupportEnabled = pumpManager?.state.featureFlags.manualTempBasalSupport ?? false
+        showsHandoff = pumpManager.map(Self.showsHandoff(in:)) ?? false
         manualTempBasal = pumpManager.flatMap(Self.manualTempBasal(in:))
         isCGMActiveOnPump = pumpManager?.state.isCGMSensorSessionConfigured
         reservoirValue = pumpManager?.reservoirLevel
@@ -511,6 +522,7 @@ extension TandemKitSettingsViewModel: PumpManagerStatusObserver {
             self.controlIQSupportEnabled = pumpManager.state.featureFlags.controlIQSupport
             self.quickBolusButtonSupportEnabled = pumpManager.state.featureFlags.quickBolusButtonSupport
             self.manualTempBasalSupportEnabled = pumpManager.state.featureFlags.manualTempBasalSupport
+            self.showsHandoff = Self.showsHandoff(in: pumpManager)
             self.manualTempBasal = Self.manualTempBasal(in: pumpManager)
             self.isCGMActiveOnPump = pumpManager.state.isCGMSensorSessionConfigured
             self.scheduledBasal = pumpManager.scheduledBasalRateInForce()

@@ -112,6 +112,7 @@ let package = Package(
                 "TandemKitTests/TandemKitControlIQSettingsViewModelTests.swift",
                 "TandemKitTests/TandemKitNotificationsViewModelTests.swift",
                 "TandemKitTests/TandemKitScanViewModelTests.swift",
+                "TandemKitTests/TandemKitHandoffViewModelTests.swift",
                 "TandemKitTests/TandemKitAlertSettingsViewModelTests.swift",
                 "TandemKitTests/TandemKitSoundSettingsViewModelTests.swift",
                 "TandemKitTests/TandemKitQuickBolusSettingsViewModelTests.swift",

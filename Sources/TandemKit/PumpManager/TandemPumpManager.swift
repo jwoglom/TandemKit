@@ -379,6 +379,13 @@ public class TandemPumpManager: PumpManager, Pluggable {
         checkSavedPumpAgainstRecall()
     }
 
+    public required convenience init?(adopting configuration: SharedDeviceConfiguration, localState: [String: Any]?) {
+        guard let state = TandemPumpManagerState(adopting: configuration, localState: localState) else {
+            return nil
+        }
+        self.init(state: state)
+    }
+
     public var rawState: RawStateValue {
         state.rawValue
     }
@@ -395,7 +402,12 @@ public class TandemPumpManager: PumpManager, Pluggable {
         Bundle(for: TandemPumpManager.self).object(forInfoDictionaryKey: "TandemKitGitCommit") as? String ?? "unknown"
     }
 
+    /// A pump handed off, or awaiting a pairing to take it back, is still set up: the host must not start setup over.
     public var isOnboarded: Bool {
+        isPaired || !state.controlHandoff.isHolding
+    }
+
+    var isPaired: Bool {
         state.pumpState.derivedSecret != nil
     }
 
@@ -846,6 +858,11 @@ public class TandemPumpManager: PumpManager, Pluggable {
         let completion = watchdogged(timeoutResult: .communication(PumpCommError.pumpNotConnected), completion)
         logger.info("Enacting bolus - units \(units)U")
 
+        if let refusal = controlRefusal {
+            completion(.communication(refusal))
+            return
+        }
+
         if state.useControlIQ, activationType.isAutomatic {
             logger.warning("[enactBolus] Blocked automatic bolus: Control-IQ mode is active")
             completion(.deviceState(TandemPumpManagerValidationError.controlIQModeActive))
@@ -1264,6 +1281,11 @@ public class TandemPumpManager: PumpManager, Pluggable {
         let completion = watchdogged(timeoutResult: .connection(PumpCommError.pumpNotConnected), completion)
         let unitsPerHour = roundToSupportedBasalRate(unitsPerHour: unitsPerHour)
         logger.info("Setting temp basal at \(unitsPerHour)U/hr for \(duration)s")
+
+        if let refusal = controlRefusal {
+            completion(.communication(refusal))
+            return
+        }
 
         guard !state.useControlIQ else {
             logger.warning("[enactTempBasal] Blocked: Control-IQ mode is active")
@@ -2223,9 +2245,9 @@ public class TandemPumpManager: PumpManager, Pluggable {
 
     /// The pump runs a temp basal to its end and finishes a bolus after the app forgets it. Loop stores a
     /// finalized dose only once it has ended, so the temp is cut now and its remainder reported on its own.
-    func finalizeHeldDosesForDeactivation() {
+    func finalizeHeldDosesForDeactivation(reportingPumpRemoved: Bool = true) {
         settleDeliveryTransition()
-        let removed = state.lastPumpSerial.map { _ in NewPumpEvent.pumpRemoved(date: now) }
+        let removed = reportingPumpRemoved ? state.lastPumpSerial.map { _ in NewPumpEvent.pumpRemoved(date: now) } : nil
         let heldExtendedParts = deactivatedExtendedPartEvents()
         guard state.basalDose.type == .tempBasal || state.bolusDose != nil || state.pendingBolusFinalization != nil
             || !heldExtendedParts.isEmpty
@@ -2302,6 +2324,7 @@ public class TandemPumpManager: PumpManager, Pluggable {
     /// Called by whichever connect brought the session up. The pump's qualifying events are lost while
     /// the link is down, so what it did meanwhile reaches the host only through a sync.
     func didReconnect() {
+        controlBecameReady()
         // The host's first poll syncs; a sync that reconnected is in flight, and this joins it.
         guard canNotifyDelegate else {
             return

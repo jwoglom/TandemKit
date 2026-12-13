@@ -146,6 +146,10 @@ final class StubPumpBluetooth: PumpBluetoothConnection {
 
     // MARK: - PumpBluetoothConnection
 
+    func forgetHandshakeFailures() {
+        isJpakeFailureLimitReached = false
+    }
+
     func pumpManagerWasAdopted() {
         lock.lock()
         adoptedCount += 1
@@ -176,7 +180,7 @@ final class StubPumpBluetooth: PumpBluetoothConnection {
     func ensureConnected(completion: @escaping (Error?) -> Void) {
         lock.lock()
         ensureConnectedCount += 1
-        let error = connectError
+        let error = connectError ?? pumpManager?.controlRefusal
         if jobThread == Thread.current {
             queuedJobs.append { completion(error) }
             lock.unlock()

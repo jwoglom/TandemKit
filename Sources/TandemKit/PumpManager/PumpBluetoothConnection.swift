@@ -43,6 +43,9 @@ protocol PumpBluetoothConnection: AnyObject {
     /// then stopped reconnecting on its own; a successful handshake clears it.
     var isJpakeFailureLimitReached: Bool { get }
 
+    /// A take or a new pairing is a fresh attempt: the failures counted against the old key say nothing of it.
+    func forgetHandshakeFailures()
+
     /// The host has set its delegate and its queue. Only an adopted manager connects on its own, and
     /// Bluetooth may have come on before the host got this far, as on a relaunch.
     func pumpManagerWasAdopted()

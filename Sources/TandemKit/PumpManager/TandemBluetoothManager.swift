@@ -366,7 +366,7 @@ class TandemBluetoothManager: NSObject, PumpBluetoothConnection {
     /// that has been paired, and a manager a host has adopted: an unpaired one has nothing to
     /// reconnect to, and an unadopted one's retry would be refused.
     private func scheduleReconnectRetry() {
-        guard isActive, !isJpakeFailureLimitReached, manager?.state == .poweredOn, pumpManager?.isOnboarded == true,
+        guard isActive, !isJpakeFailureLimitReached, manager?.state == .poweredOn, pumpManager?.mayReconnect == true,
               pumpManager?.canNotifyDelegate == true
         else {
             return
@@ -420,10 +420,15 @@ class TandemBluetoothManager: NSObject, PumpBluetoothConnection {
 
         logger.error("The pump ended the handshake \(failures) times in a row; no longer reconnecting automatically")
         cancelReconnectRetry()
+        pumpManager?.handshakeKeepsFailing()
         pumpManager?.notifyDelegateStateUpdated()
     }
 
     func recordJpakeSuccess() {
+        resetJpakeFailures()
+    }
+
+    func forgetHandshakeFailures() {
         resetJpakeFailures()
     }
 
@@ -452,6 +457,12 @@ class TandemBluetoothManager: NSObject, PumpBluetoothConnection {
             return PumpCommError.pumpNotConnected
         }
 
+        // Ahead of the live session: a command queued before a release must not reach a pump handed off.
+        if let refusal = pumpManager?.controlRefusal {
+            logger.info("Control of the pump is not held; refusing to connect")
+            return refusal
+        }
+
         if hasLiveSession {
             consecutiveConnectFailures = 0
             cancelReconnectRetry()
@@ -460,7 +471,7 @@ class TandemBluetoothManager: NSObject, PumpBluetoothConnection {
 
         // Only pairPump starts a first pairing; a reconnect would replay the last code entered at a
         // pump that just refused it.
-        guard pumpManager?.isOnboarded == true else {
+        guard pumpManager?.isPaired == true else {
             logger.info("Pump is not paired; not connecting")
             return PumpCommError.pumpNotConnected
         }

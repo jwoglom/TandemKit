@@ -67,6 +67,9 @@ public struct TandemPumpManagerState: RawRepresentable, Equatable, CustomDebugSt
     public var historyBackfill: HistoryBackfillState?
     /// Whether this manager may read what the pump wrote before setup paired it.
     public var historyBeforePairing: HistoryBeforePairing = .read
+    public var controlHandoff: ControlHandoff = .holding
+    /// Built from another controller's export: its pairing is the lender's to end by pairing again.
+    public var adoptedFromAnotherController = false
     /// Readings of the pump's clock beside its newest history record, which date every history record.
     public var pumpClockAnchors = PumpClockAnchors()
     /// History events no pass could date, which the host has not been told of.
@@ -223,6 +226,8 @@ public struct TandemPumpManagerState: RawRepresentable, Equatable, CustomDebugSt
               lhs.basalProfileUpdateFailed == rhs.basalProfileUpdateFailed,
               lhs.historyBackfill == rhs.historyBackfill,
               lhs.historyBeforePairing == rhs.historyBeforePairing,
+              lhs.controlHandoff == rhs.controlHandoff,
+              lhs.adoptedFromAnotherController == rhs.adoptedFromAnotherController,
               lhs.pumpClockAnchors == rhs.pumpClockAnchors,
               lhs.heldHistory == rhs.heldHistory,
               lhs.bolusReportLedger == rhs.bolusReportLedger,
@@ -396,6 +401,8 @@ public struct TandemPumpManagerState: RawRepresentable, Equatable, CustomDebugSt
             historyBackfill = nil
         }
         historyBeforePairing = (rawValue["historyBeforePairing"] as? HistoryBeforePairing.RawValue).flatMap(HistoryBeforePairing.init(rawValue:)) ?? .read
+        controlHandoff = (rawValue["controlHandoff"] as? ControlHandoff.RawValue).flatMap(ControlHandoff.init(rawValue:)) ?? .holding
+        adoptedFromAnotherController = rawValue["adoptedFromAnotherController"] as? Bool ?? false
         pumpClockAnchors = (rawValue["pumpClockAnchors"] as? PumpClockAnchors.RawValue).flatMap(PumpClockAnchors.init(rawValue:)) ?? PumpClockAnchors()
         heldHistory = (rawValue["heldHistory"] as? HeldHistoryLedger.RawValue).flatMap(HeldHistoryLedger.init(rawValue:)) ?? HeldHistoryLedger()
 
@@ -637,6 +644,8 @@ public struct TandemPumpManagerState: RawRepresentable, Equatable, CustomDebugSt
             raw["historyBackfill"] = historyBackfill.rawValue
         }
         raw["historyBeforePairing"] = historyBeforePairing.rawValue
+        raw["controlHandoff"] = controlHandoff.rawValue
+        raw["adoptedFromAnotherController"] = adoptedFromAnotherController
         raw["pumpClockAnchors"] = pumpClockAnchors.rawValue
         raw["heldHistory"] = heldHistory.rawValue
 
@@ -745,6 +754,8 @@ public struct TandemPumpManagerState: RawRepresentable, Equatable, CustomDebugSt
             "* basalRateMismatchDetectedAt: \(debugValue(basalRateMismatchDetectedAt))",
             "* basalProfileUpdateFailed: \(basalProfileUpdateFailed)",
             "* historyBeforePairing: \(historyBeforePairing)",
+            "* controlHandoff: \(controlHandoff)",
+            "* adoptedFromAnotherController: \(adoptedFromAnotherController)",
             "* pumpClockAnchors: \(pumpClockAnchors.anchors.map { "#\($0.sequenceNum) pump \($0.pumpTimeSec) at \($0.phoneDate)" })",
             "* heldHistory: \(heldHistory.entries.map { "\($0.raw.hexadecimalString) since \($0.firstHeldAt)" })"
         ]

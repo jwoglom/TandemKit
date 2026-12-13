@@ -45,6 +45,8 @@ class TandemKitScanViewModel: ObservableObject {
     private let log = TandemLogger(category: "TandemKitScanViewModel")
     private var pumpManager: TandemPumpManager?
     private var nextStep: () -> Void
+    /// Setup pairs a new pump; taking a pump back pairs the one handed off.
+    private let takesControl: Bool
     private var heardPumps: [String: HeardPump] = [:]
     private var heardOrder: [String] = []
     private var lockedPump: String?
@@ -68,8 +70,9 @@ class TandemKitScanViewModel: ObservableObject {
         ), connectingTo ?? "Tandem Mobi")
     }
 
-    init(_ pumpManager: TandemPumpManager? = nil, nextStep: @escaping () -> Void) {
+    init(_ pumpManager: TandemPumpManager? = nil, takesControl: Bool = false, nextStep: @escaping () -> Void) {
         self.pumpManager = pumpManager
+        self.takesControl = takesControl
         self.nextStep = nextStep
     }
 
@@ -197,14 +200,19 @@ class TandemKitScanViewModel: ObservableObject {
 
         currentPhase = .pairing
 
-        pumpManager.holdHistoryBeforePairing()
-        pumpManager.pairPump(code: devicePinCode, peripheral: peripheral) { error in
+        let finish: (Error?) -> Void = { error in
             if let error {
                 self.onPairFailure(error: error)
                 return
             }
 
             self.onPairSuccess()
+        }
+        if takesControl {
+            pumpManager.pairToTakeControl(code: devicePinCode, peripheral: peripheral, completion: finish)
+        } else {
+            pumpManager.holdHistoryBeforePairing()
+            pumpManager.pairPump(code: devicePinCode, peripheral: peripheral, completion: finish)
         }
     }
 
@@ -255,16 +263,8 @@ class TandemKitScanViewModel: ObservableObject {
 }
 
 extension TandemKitScanViewModel {
-    /// The pairing step a scan result advertises: the last byte of a pump's manufacturer data. The
-    /// unified pump simulator, a CoreBluetooth peripheral fronting faketandem, cannot advertise any,
-    /// so it is known by its name (`TandemPumpScan.isSimulatorName`); its pairing state is set on
-    /// the simulator, so it is taken as ready for the code. The advertised name comes first: for a
-    /// Mac it has connected to before, CoreBluetooth names the peripheral by the Mac's own.
     static func advertisedPairingStep(name: String, advertisementData: [String: Any]?) -> UInt8? {
-        if TandemPumpScan.isSimulatorName(advertisementData?[CBAdvertisementDataLocalNameKey] as? String ?? name) {
-            return 0x12
-        }
-        return (advertisementData?[CBAdvertisementDataManufacturerDataKey] as? Data)?.last
+        TandemPumpScan.pairingStep(name: name, advertisementData: advertisementData)
     }
 
     func deviceScanDidUpdate(_ device: TandemPumpScan) {

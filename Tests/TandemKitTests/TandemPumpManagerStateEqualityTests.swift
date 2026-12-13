@@ -80,6 +80,8 @@ final class TandemPumpManagerStateEqualityTests: XCTestCase {
             ("basalProfileUpdateFailed", { $0.basalProfileUpdateFailed = false }),
             ("historyBackfill", { $0.historyBackfill?.advanceWatermark(through: 5000) }),
             ("historyBeforePairing", { $0.historyBeforePairing = .loaded(through: 7, since: t0) }),
+            ("controlHandoff", { $0.controlHandoff = .released(at: later) }),
+            ("adoptedFromAnotherController", { $0.adoptedFromAnotherController = true }),
             ("pumpClockAnchors", { $0.pumpClockAnchors.record(PumpClockAnchor(sequenceNum: 9000, pumpTimeSec: 600_000_000, phoneDate: later), pumpSerial: 1) }),
             ("heldHistory", { $0.heldHistory.update(examined: [], held: [Data([0x30]): 0], now: later) }),
             ("bolusReportLedger", { $0.bolusReportLedger.markFinalized(raw: Data([0x20, 0x04]), units: 1) }),
@@ -205,6 +207,7 @@ final class TandemPumpManagerStateEqualityTests: XCTestCase {
             serviceStartDate: t0.addingTimeInterval(-.hours(6))
         )
         state.historyBeforePairing = .floored
+        state.controlHandoff = .needsPairing(since: t0)
         state.pumpClockAnchors.record(PumpClockAnchor(sequenceNum: 4321, pumpTimeSec: 590_000_000, phoneDate: t0), pumpSerial: pumpSerial)
         state.heldHistory.update(examined: [], held: [Data([0x20, 0x09]): 0], now: t0)
         state.bolusReportLedger = BolusReportLedger(

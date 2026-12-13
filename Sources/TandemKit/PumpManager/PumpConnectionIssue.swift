@@ -13,6 +13,10 @@ public enum PumpConnectionIssue: Equatable {
     /// The pump has ended the secure handshake several times in a row, and the driver has stopped
     /// reconnecting on its own. Retrying faster does not help; something about the pairing does.
     case handshakeFailing
+    /// This controller handed the pump to another and is not connecting to it.
+    case handedOff
+    /// Another controller paired with the pump since, so only a new pairing reaches it.
+    case pairedElsewhere
     /// A link that is up but no longer carrying traffic looks healthy from the link's point of
     /// view; the age of the last completed sync is the only evidence that it is not.
     case noRecentSync
@@ -24,6 +28,16 @@ public extension TandemPumpManager {
 
     /// The immediate truth, as shown on the pump's own settings and troubleshooting screens.
     var connectionIssue: PumpConnectionIssue? {
+        // Ahead of the radio: neither is cured by anything Bluetooth does.
+        switch state.controlHandoff {
+        case .released:
+            return .handedOff
+        case .needsPairing:
+            return .pairedElsewhere
+        case .holding, .taking:
+            break
+        }
+
         switch bluetooth.bluetoothState {
         case .poweredOff:
             return .bluetoothOff
@@ -76,7 +90,8 @@ public extension TandemPumpManager {
         }
 
         switch issue {
-        case .bluetoothOff, .bluetoothUnauthorized, .bluetoothUnavailable, .handshakeFailing, .noRecentSync:
+        case .bluetoothOff, .bluetoothUnauthorized, .bluetoothUnavailable, .handshakeFailing, .noRecentSync, .handedOff,
+             .pairedElsewhere:
             return issue
         case .pumpUnreachable:
             guard let lastSync = state.lastReconciliation,

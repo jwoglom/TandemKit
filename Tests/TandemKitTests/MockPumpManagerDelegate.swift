@@ -83,6 +83,7 @@ nonisolated final class MockPumpManagerDelegate: PumpManagerDelegate {
     private var _retractedAlerts: [Alert.Identifier] = []
     private var _willDeactivateCount = 0
     private var _pumpWasReplacedCount = 0
+    private var _controlBecameReadyCount = 0
     private var _clockAdjustments: [TimeInterval] = []
     private var _deviceLogEntries: [DeviceLogEntry] = []
     private var _journal: [JournalEntry] = []
@@ -103,6 +104,7 @@ nonisolated final class MockPumpManagerDelegate: PumpManagerDelegate {
     var retractedAlerts: [Alert.Identifier] { synchronized { _retractedAlerts } }
     var willDeactivateCount: Int { synchronized { _willDeactivateCount } }
     var pumpWasReplacedCount: Int { synchronized { _pumpWasReplacedCount } }
+    var controlBecameReadyCount: Int { synchronized { _controlBecameReadyCount } }
     var clockAdjustments: [TimeInterval] { synchronized { _clockAdjustments } }
     var deviceLogEntries: [DeviceLogEntry] { synchronized { _deviceLogEntries } }
     var journal: [JournalEntry] { synchronized { _journal } }
@@ -335,6 +337,13 @@ nonisolated final class MockPumpManagerDelegate: PumpManagerDelegate {
             _willDeactivateCount += 1
             record(.willDeactivate)
         }
+    }
+
+    func deviceManagerControlDidBecomeReady(_ manager: DeviceManager) {
+        if let manager = manager as? PumpManager {
+            expectDelegateQueue(of: manager)
+        }
+        synchronized { _controlBecameReadyCount += 1 }
     }
 
     func pumpManagerPumpWasReplaced(_ manager: PumpManager) {

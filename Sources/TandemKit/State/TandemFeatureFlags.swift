@@ -33,6 +33,9 @@ public struct TandemFeatureFlags: RawRepresentable, Equatable {
         /// Shows "Set temp basal" in the pump's settings, to set or stop a temp basal by hand.
         case manualTempBasalSupport
 
+        /// Shows "Hand off pump" in the pump's settings, to hand the pump to another device and take it back.
+        case deviceHandoff
+
         public var id: String { rawValue }
 
         public var defaultValue: Bool {
@@ -44,6 +47,8 @@ public struct TandemFeatureFlags: RawRepresentable, Equatable {
                  .basalHistoryReporting,
                  .manualTempBasalSupport:
                 return true
+            case .deviceHandoff:
+                return false
             }
         }
 
@@ -79,6 +84,11 @@ public struct TandemFeatureFlags: RawRepresentable, Equatable {
                     localized: "Manual Temp Basal Support",
                     comment: "Title of the manual temp basal support feature flag"
                 )
+            case .deviceHandoff:
+                return String(
+                    localized: "Pump Hand-Off (Experimental)",
+                    comment: "Title of the pump hand-off feature flag"
+                )
             }
         }
 
@@ -113,6 +123,11 @@ public struct TandemFeatureFlags: RawRepresentable, Equatable {
                 return String(
                     localized: "Shows Set temp basal in the pump's settings, to set a temporary basal rate by hand or stop the one running. While a temporary basal rate set there runs, this app's automatic dosing is paused.",
                     comment: "Description of the manual temp basal support feature flag"
+                )
+            case .deviceHandoff:
+                return String(
+                    localized: "Shows Hand off pump in the pump's settings, to let another device, such as a watch, take over the pump, and to take it back. Experimental and not tested on a pump: the pump pairs with one device at a time, so each hand-off needs the pump's 6-digit code entered on the device taking it.",
+                    comment: "Description of the pump hand-off feature flag"
                 )
             }
         }
@@ -207,6 +222,10 @@ public extension TandemFeatureFlags {
 
     var manualTempBasalSupport: Bool {
         self[.manualTempBasalSupport]
+    }
+
+    var deviceHandoff: Bool {
+        self[.deviceHandoff]
     }
 }
 

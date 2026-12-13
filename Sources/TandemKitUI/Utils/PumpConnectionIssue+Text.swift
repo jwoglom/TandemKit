@@ -28,6 +28,16 @@ extension PumpConnectionIssue {
                 localized: "Pump Pairing Problem",
                 comment: "Pump keeps ending the secure connection while the app connects, so the app stopped retrying"
             )
+        case .handedOff:
+            return String(
+                localized: "Pump Handed Off",
+                comment: "This device handed the pump to another device, such as a watch, and is not connected to it"
+            )
+        case .pairedElsewhere:
+            return String(
+                localized: "Pair Pump Again",
+                comment: "Another device paired with the pump after this one, so this device has to pair again to use it"
+            )
         case .noRecentSync:
             return String(
                 localized: "No Recent Pump Data",
@@ -142,6 +152,22 @@ extension PumpConnectionIssue {
                 ago,
                 appName
             )
+        case .handedOff:
+            return String(
+                format: String(
+                    localized: "%@ on this device has handed your pump to another device and is not sending it anything. Your pump keeps delivering insulin, as that device directs it or from its own settings. To use the pump from this device again, take it back in the pump's settings here.",
+                    comment: "detail for the pump handed off notice; the placeholder is the app's name"
+                ),
+                appName
+            )
+        case .pairedElsewhere:
+            return String(
+                format: String(
+                    localized: "Your pump is paired with another device, so %@ on this device cannot read from it or send it anything. Your pump keeps delivering insulin, as that device directs it or from its own settings. To use the pump from this device again, pair it again in the pump's settings here with the pump's 6-digit code.",
+                    comment: "detail for the pump paired elsewhere notice; the placeholder is the app's name"
+                ),
+                appName
+            )
         case .noRecentSync:
             guard let since, let ago else {
                 return String(
@@ -171,6 +197,8 @@ extension PumpConnectionIssue {
             return "exclamationmark.circle.fill"
         case .pumpUnreachable, .noRecentSync:
             return "antenna.radiowaves.left.and.right.slash"
+        case .handedOff, .pairedElsewhere:
+            return "applewatch.radiowaves.left.and.right"
         }
     }
 }

@@ -403,6 +403,14 @@ struct TandemKitSettingsView: View {
                     setTempBasalRow
                 }
 
+                if viewModel.showsHandoff {
+                    navigationLink(
+                        label: Text("Hand off pump", comment: "The settings row that opens the pump hand-off screen"),
+                        action: { viewModel.openHandoff() }
+                    )
+                    .accessibilityIdentifier("settings_handoff")
+                }
+
                 if let suspendResumeText = viewModel.suspendResumeText {
                     Button(action: {
                         activeAlert = viewModel.isDeliverySuspended ? .resumeDelivery : .suspendDelivery

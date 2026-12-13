@@ -28,6 +28,8 @@ enum TandemScreen {
     case featureFlags
     case troubleshootConnection
     case tempBasal
+    case handoff
+    case takeBackPairing
 
     func next() -> TandemScreen? {
         switch self {
@@ -232,6 +234,7 @@ class TandemUICoordinator: UINavigationController, PumpManagerOnboarding, Comple
                 openQuickBolus: { [weak self] in self?.navigateTo(.quickBolus) },
                 openAlertSettings: { [weak self] in self?.navigateTo(.alertSettings) },
                 openTempBasal: { [weak self] in self?.navigateTo(.tempBasal) },
+                openHandoff: { [weak self] in self?.navigateTo(.handoff) },
                 openDebug: { [weak self] in self?.navigateTo(.debug) },
                 openTroubleshootConnection: { [weak self] in self?.navigateTo(.troubleshootConnection) },
                 allowDebugFeatures: allowDebugFeatures
@@ -377,6 +380,24 @@ class TandemUICoordinator: UINavigationController, PumpManagerOnboarding, Comple
                 title: String(localized: "Troubleshoot connection", comment: "Title for troubleshoot connection screen")
             )
 
+        case .handoff:
+            let viewModel = TandemKitHandoffViewModel(
+                pumpManager: pumpManager,
+                openPairing: { [weak self] in self?.navigateTo(.takeBackPairing) }
+            )
+            return hostingController(
+                rootView: TandemKitHandoffView(viewModel: viewModel),
+                title: String(localized: "Hand Off Pump", comment: "Title for the pump hand-off screen")
+            )
+        case .takeBackPairing:
+            let viewModel = TandemKitScanViewModel(pumpManager, takesControl: true, nextStep: { [weak self] in
+                self?.resetNavigationTo([.pumpSettings])
+            })
+            return hostingController(
+                rootView: TandemKitScanView(viewModel: viewModel),
+                title: String(localized: "Tandem Mobi Pairing", comment: "Title for Mobi pairing"),
+                largeTitleDisplayMode: .never
+            )
         case .tempBasal:
             let viewModel = TandemKitTempBasalViewModel(pumpManager: pumpManager)
             let controller = hostingController(

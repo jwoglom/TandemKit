@@ -61,6 +61,11 @@
             message: String,
             completion: ((Error?) -> Void)?
         )
+        func deviceManagerControlDidBecomeReady(_ manager: DeviceManager)
+    }
+
+    public extension DeviceManagerDelegate {
+        func deviceManagerControlDidBecomeReady(_: DeviceManager) {}
     }
 
     public enum DeviceLogEntryType: String {
@@ -81,6 +86,70 @@
         init?(rawState: RawStateValue)
         var rawState: RawStateValue { get }
         var isOnboarded: Bool { get }
+    }
+
+    // MARK: - Sharing a device with another controller
+
+    public struct SharedDeviceConfiguration: RawRepresentable {
+        public typealias RawValue = [String: Any]
+
+        public let managerIdentifier: String
+        public let asOf: Date
+        public let deliveredUnits: Double?
+        public let state: [String: Any]
+
+        public init(managerIdentifier: String, asOf: Date, deliveredUnits: Double? = nil, state: [String: Any]) {
+            self.managerIdentifier = managerIdentifier
+            self.asOf = asOf
+            self.deliveredUnits = deliveredUnits
+            self.state = state
+        }
+
+        public init?(rawValue: RawValue) {
+            guard let managerIdentifier = rawValue["managerIdentifier"] as? String,
+                  let asOf = rawValue["asOf"] as? Date,
+                  let state = rawValue["state"] as? [String: Any]
+            else {
+                return nil
+            }
+            self.init(
+                managerIdentifier: managerIdentifier,
+                asOf: asOf,
+                deliveredUnits: rawValue["deliveredUnits"] as? Double,
+                state: state
+            )
+        }
+
+        public var rawValue: RawValue {
+            var raw: RawValue = ["managerIdentifier": managerIdentifier, "asOf": asOf, "state": state]
+            raw["deliveredUnits"] = deliveredUnits
+            return raw
+        }
+    }
+
+    public protocol DeviceConfigurationSharing: DeviceManager {
+        func exportConfiguration() -> SharedDeviceConfiguration
+        init?(adopting configuration: SharedDeviceConfiguration, localState: [String: Any]?)
+        var localState: [String: Any]? { get }
+        var isConfigurationSharingEnabled: Bool { get }
+    }
+
+    public extension DeviceConfigurationSharing {
+        var localState: [String: Any]? { nil }
+        var isConfigurationSharingEnabled: Bool { true }
+    }
+
+    public protocol ExclusiveDeviceControl: DeviceConfigurationSharing {
+        var isControlReleased: Bool { get }
+        func releaseControl()
+        func takeControl()
+        var isControlReady: Bool { get }
+        static func takeControlNeedsSearch(adopting configuration: SharedDeviceConfiguration, localState: [String: Any]?) -> Bool
+    }
+
+    public extension ExclusiveDeviceControl {
+        var isControlReady: Bool { true }
+        static func takeControlNeedsSearch(adopting _: SharedDeviceConfiguration, localState _: [String: Any]?) -> Bool { false }
     }
 
     // MARK: - Pump Manager Status

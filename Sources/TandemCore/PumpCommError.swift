@@ -22,6 +22,9 @@ public enum PumpCommError: Error {
     case transportError(underlying: Error)
     case invalidScheduledBasalRate
     case basalProfileSyncMismatch(pump: [IDPSegmentResponse], app: [RepeatingScheduleValue<Double>])
+    case controlReleased
+    case controlNeedsPairing
+    case pairedPumpIsAnother
     case other
 }
 
@@ -154,6 +157,21 @@ extension PumpCommError: LocalizedError {
                 localized: "Invalid scheduled basal rate",
                 comment: "Error when scheduled basal rate is invalid"
             )
+        case .controlReleased:
+            return String(
+                localized: "Pump handed off to another device",
+                comment: "Error when a pump command is refused because this device has handed the pump to another device, such as a watch"
+            )
+        case .controlNeedsPairing:
+            return String(
+                localized: "Pump is paired to another device",
+                comment: "Error when a pump command is refused because another device paired with the pump after this one"
+            )
+        case .pairedPumpIsAnother:
+            return String(
+                localized: "This is not the pump that was handed off",
+                comment: "Error when pairing to take a pump back reached a pump with a different serial number"
+            )
         default:
             return String(
                 localized: "Other PumpCommError: \(String(describing: self))",
@@ -228,6 +246,21 @@ extension PumpCommError: LocalizedError {
             )
 //            }
 
+        case .controlReleased:
+            return String(
+                localized: "Take the pump back on this device before using it here.",
+                comment: "Recovery suggestion when this device has handed the pump to another device"
+            )
+        case .controlNeedsPairing:
+            return String(
+                localized: "Pair the pump with this device again to use it here.",
+                comment: "Recovery suggestion when another device paired with the pump after this one"
+            )
+        case .pairedPumpIsAnother:
+            return String(
+                localized: "Pair the pump that was handed off, or remove this pump and set the new one up.",
+                comment: "Recovery suggestion when pairing to take a pump back reached a different pump"
+            )
         case .invalidScheduledBasalRate:
             return String(
                 localized: "Temp basal cannot be performed while scheduled basal rate is 0 or no basal profile exists",
