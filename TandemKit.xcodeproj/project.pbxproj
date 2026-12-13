@@ -58,6 +58,7 @@
 		1435D67F4C485744561B98CF /* PumpSoundSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C905E920BCDD6AD82B901A1 /* PumpSoundSettingsTests.swift */; };
 		144324A84F2BDFDBE10AB9DE /* ReconnectIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 073440A6C449ABDA75F9B14C /* ReconnectIntegrationTests.swift */; };
 		144664A9105CDDA816A48B7E /* DisconnectPumpRequestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F4107717674FD288CE480768 /* DisconnectPumpRequestTests.swift */; };
+		144C14CC6F4477F488E666B5 /* DeviceHandoffIntegrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A59548D0F07B894458C3E562 /* DeviceHandoffIntegrationTests.swift */; };
 		14687DEEC045876C1657B6A9 /* CurrentBatteryV2RequestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AADB3B188B8F63EC5FE06BA /* CurrentBatteryV2RequestTests.swift */; };
 		14A4780AD94FDE931F20CD11 /* TandemPumpManagerStateAlertTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1356FB43A6D8C0DA9F7F1F3 /* TandemPumpManagerStateAlertTests.swift */; };
 		14F86F07BF2FF3CE2EEAC5FF /* TandemPumpManager+InsulinOnBoard.swift in Sources */ = {isa = PBXBuildFile; fileRef = B41A3C2083EAABD866DD46E9 /* TandemPumpManager+InsulinOnBoard.swift */; };
@@ -1938,6 +1939,7 @@
 		A4FC2592021DC146D8622DE8 /* IDPManagerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IDPManagerTests.swift; sourceTree = "<group>"; };
 		A51C5F7996AFE67544335296 /* CGMOORAlertSettingsResponseTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CGMOORAlertSettingsResponseTests.swift; sourceTree = "<group>"; };
 		A5300E219978608A316E9826 /* ReminderStatusResponseTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ReminderStatusResponseTests.swift; sourceTree = "<group>"; };
+		A59548D0F07B894458C3E562 /* DeviceHandoffIntegrationTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DeviceHandoffIntegrationTests.swift; sourceTree = "<group>"; };
 		A5DA6A84A0ACB5225CCF048D /* BolusIobEntryHistoryLog.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BolusIobEntryHistoryLog.swift; sourceTree = "<group>"; };
 		A5E091E7696E5650F698FF78 /* UnconfirmedBolusVolumeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = UnconfirmedBolusVolumeTests.swift; sourceTree = "<group>"; };
 		A61B71909D4CD8D93C84B06C /* CgmStartSessionFsl2HistoryLogTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CgmStartSessionFsl2HistoryLogTests.swift; sourceTree = "<group>"; };
@@ -3702,6 +3704,7 @@
 				ECD851482D66EECD246659A1 /* DisconnectedDeliveryIntegrationTests.swift */,
 				0FD10415F817814B28EE7664 /* AlertIntegrationTests.swift */,
 				0BBB6CB718B340F8A74CC40C /* UnadoptedManagerIntegrationTests.swift */,
+				A59548D0F07B894458C3E562 /* DeviceHandoffIntegrationTests.swift */,
 			);
 			name = TandemKitIntegrationTests;
 			path = Tests/TandemKitIntegrationTests;
@@ -5169,6 +5172,7 @@
 				88A4298E2BCF2058D5357ED3 /* RepairConformanceTests.swift in Sources */,
 				8249F3EC57B10876658CB160 /* SetupHistoryLoadConformanceTests.swift in Sources */,
 				BF46C05387303B499F6DDA62 /* PumpClockChange.swift in Sources */,
+				144C14CC6F4477F488E666B5 /* DeviceHandoffIntegrationTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
