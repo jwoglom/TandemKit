@@ -64,7 +64,7 @@ All against faketandem or a stub; no pump. Results still to come are marked pend
 | `DeviceHandoffTests`, `TandemKitHandoffViewModelTests` (stubbed Bluetooth), on Linux and in the macOS `unit tests` job with the real LoopKit | pass |
 | `DeviceHandoffIntegrationTests` (two managers, one faketandem: release and take with the key held; a second controller pairs, the first pairs again; a lent pump's controller learns its lender paired again), on Linux | pass |
 | `TandemKit-watchOS` builds | pending: the `watchos` job has not run yet |
-| trio-test-harness, phone only: hand off, take back with the key held, another controller pairs (`pairing/replace`) and boluses, take back by pairing, the bolus reaches Trio from history once | pending |
+| trio-test-harness run 49079178467, Trio `feat/tandem` on the simulator, phone only: flag off and on; hand off (link dropped, a bolus refused, state kept across a relaunch); take back with the key held; another controller pairs (`pairing/replace`) and gives 0.5 U; take back stops at "paired with another device" after three refused handshakes and sends nothing more; a wrong code is refused; pairing again; the 0.5 U reaches Trio from history once and counts in IOB | pass, with one finding: Trio's home screen kept the reservoir and battery until its next refresh, and showed "Pump Handed Off" only then. Trio reads `pumpStatusHighlight` with a dose, a reservoir reading or a settings change, not with a status update |
 | trio-test-harness, phone and watch: the watch pairs and holds the pump, gives it back, the phone pairs again | pending |
 
 ## How Trio on Watch works
