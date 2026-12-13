@@ -53,7 +53,8 @@ architecture, not restored from git history.
 pump manager on a watch. Every file under `Sources/TandemCore` and `Sources/TandemKit` is a member
 (`check_xcodeproj_source_membership.rb`), so what only iOS has goes under `#if os(iOS)`: `canImport(UIKit)` and
 `canImport(SwiftUI)` are true on watchOS. The `watchos` job in `.github/workflows/macos.yml` builds it against
-`LoopKit-watchOS`.
+`LoopKit-watchOS`, for the simulator and for arm64 watches. It does not build for `arm64_32`: BigInt, under SwiftECC's
+pairing math, does not compile where `Int` is 32 bits.
 
 ### Harmonize lint rules
 Run `swift test --package-path HarmonizeRules` (`--filter` with a rule's name for one rule); the

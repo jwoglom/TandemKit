@@ -221,7 +221,11 @@ jobs:
       - name: Build LoopKit and TandemKit for watchOS
         run: |
           set -o pipefail
-          for destination in "generic/platform=watchOS Simulator" "generic/platform=watchOS"; do
+          # A watch is built for arm64 alone: BigInt, which SwiftECC's pairing math runs on, does not compile where
+          # Int is 32 bits (arm64_32).
+          for target in "generic/platform=watchOS Simulator|" "generic/platform=watchOS|ARCHS=arm64"; do
+            destination="${target%%|*}"
+            archs="${target#*|}"
             for build in "LoopKit/LoopKit.xcodeproj LoopKit-watchOS" "TandemKit/TandemKit.xcodeproj TandemKit-watchOS"; do
               read -r project scheme <<< "${build}"
               xcodebuild build \
@@ -229,6 +233,7 @@ jobs:
                 -scheme "${scheme}" \
                 -configuration Debug \
                 -destination "${destination}" \
+                ${archs} \
                 -derivedDataPath "${DERIVED_DATA}-watchos" \
                 -skipMacroValidation \
                 -skipPackagePluginValidation \
