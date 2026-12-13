@@ -3,7 +3,7 @@ import CoreBluetooth
 import Dispatch
 import Foundation
 import LoopKit
-#if canImport(UIKit)
+#if os(iOS)
 import UIKit
 #endif
 
@@ -280,7 +280,7 @@ public class TandemPumpManager: PumpManager, Pluggable {
     var lastBasalProfileUpdateAttempt: Date?
     var isRecallAlertDue = false
 
-    #if canImport(UIKit)
+    #if os(iOS)
     @objc func appMovedToBackground() {
         if state.useSilentTones {
             logger.info("Starting silent tones")
@@ -349,7 +349,7 @@ public class TandemPumpManager: PumpManager, Pluggable {
             self?.storeHistoryLogs(response.historyLogs)
         }
 
-        #if canImport(UIKit)
+        #if os(iOS)
         let nc = NotificationCenter.default
         nc.addObserver(
             self,

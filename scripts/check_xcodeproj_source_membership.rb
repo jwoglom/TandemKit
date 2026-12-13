@@ -35,6 +35,9 @@ SOURCE_TARGET_PAIRS = [
   { target: "TandemKit",       source_root: "Sources/TandemKit" },
   { target: "TandemKit",       source_root: "Sources/TandemKitUI" },
   { target: "TandemKitPlugin", source_root: "Sources/TandemKitPlugin" },
+  # The driver without its screens, for a watch that borrows the pump.
+  { target: "TandemKit-watchOS", source_root: "Sources/TandemCore" },
+  { target: "TandemKit-watchOS", source_root: "Sources/TandemKit" },
 ].freeze
 
 # Every directory under Tests/ is discovered at run time and mapped to this

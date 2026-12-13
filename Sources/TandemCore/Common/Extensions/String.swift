@@ -1,4 +1,4 @@
-#if canImport(SwiftUI)
+#if os(iOS)
     import SwiftUI
 
     extension Text {
@@ -10,6 +10,14 @@
     extension String {
         init(localized key: String.LocalizationValue, comment: StaticString = "") {
             self.init(localized: key, bundle: Bundle(for: TandemKitHUDProvider.self), comment: comment)
+        }
+    }
+#elseif os(watchOS)
+    import Foundation
+
+    extension String {
+        init(localized key: String.LocalizationValue, comment: StaticString = "") {
+            self.init(localized: key, bundle: Bundle(for: TandemPumpManager.self), comment: comment)
         }
     }
 #else

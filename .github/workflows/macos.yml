@@ -176,6 +176,75 @@ jobs:
             xcodebuild-test.log
             TandemKitTests.xcresult
 
+  # The driver without TandemKitUI, as a watch that borrows the pump links it (docs/trio-on-watch-mobi.md).
+  # Built for the device too: arm64_32 has a 32-bit Int, which the simulator's arm64 does not show.
+  watchos:
+    name: watchOS build
+    needs: plan
+    if: needs.plan.outputs.run == 'true'
+    runs-on: [self-hosted, macOS]
+    timeout-minutes: 30
+    steps:
+      - name: Checkout TandemKit
+        uses: actions/checkout@v6
+        with:
+          path: TandemKit
+          fetch-depth: 1
+
+      - name: Set up Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Checkout LoopKit at Trio's revision
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ needs.plan.outputs.loopkit-repository }}
+          ref: ${{ needs.plan.outputs.loopkit-revision }}
+          path: LoopKit
+          fetch-depth: 1
+
+      # As .github/actions/loopkit-frameworks does for the iOS targets: xcodebuild takes a scheme, not a target.
+      - name: Generate the LoopKit-watchOS scheme
+        run: |
+          set -euo pipefail
+          ruby -e 'begin; require "xcodeproj"; rescue LoadError; exit 1; end' || gem install xcodeproj --no-document
+          ruby -e '
+            require "xcodeproj"
+            Xcodeproj::Project.open("LoopKit/LoopKit.xcodeproj").recreate_user_schemes
+          '
+          mkdir -p "LoopKit/LoopKit.xcodeproj/xcshareddata/xcschemes"
+          find "LoopKit/LoopKit.xcodeproj/xcuserdata" -name "LoopKit-watchOS.xcscheme" -exec \
+            cp {} "LoopKit/LoopKit.xcodeproj/xcshareddata/xcschemes/LoopKit-watchOS.xcscheme" \;
+          test -f "LoopKit/LoopKit.xcodeproj/xcshareddata/xcschemes/LoopKit-watchOS.xcscheme"
+
+      - name: Build LoopKit and TandemKit for watchOS
+        run: |
+          set -o pipefail
+          for destination in "generic/platform=watchOS Simulator" "generic/platform=watchOS"; do
+            for build in "LoopKit/LoopKit.xcodeproj LoopKit-watchOS" "TandemKit/TandemKit.xcodeproj TandemKit-watchOS"; do
+              read -r project scheme <<< "${build}"
+              xcodebuild build \
+                -project "${project}" \
+                -scheme "${scheme}" \
+                -configuration Debug \
+                -destination "${destination}" \
+                -derivedDataPath "${DERIVED_DATA}-watchos" \
+                -skipMacroValidation \
+                -skipPackagePluginValidation \
+                -quiet \
+                CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+                2>&1 | tee -a "xcodebuild-watchos.log"
+            done
+          done
+
+      - name: Upload the build log (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: macos-watchos-build-log
+          path: xcodebuild-watchos.log
+
   integration:
     name: integration tests (faketandem)
     needs: [plan, unit]
@@ -509,7 +578,7 @@ jobs:
 
   passed:
     name: passed
-    needs: [plan, unit, integration, trio, loop]
+    needs: [plan, unit, watchos, integration, trio, loop]
     if: success() && needs.plan.outputs.run == 'true' && needs.plan.outputs.marker != ''
     runs-on: ubuntu-latest
     timeout-minutes: 5

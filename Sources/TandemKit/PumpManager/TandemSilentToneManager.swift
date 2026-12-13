@@ -1,4 +1,4 @@
-#if canImport(AVFoundation)
+#if os(iOS)
 import AVFoundation
 
 /// A trick used to keep the app alive
