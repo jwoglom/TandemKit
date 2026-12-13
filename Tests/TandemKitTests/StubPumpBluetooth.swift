@@ -156,9 +156,18 @@ final class StubPumpBluetooth: PumpBluetoothConnection {
         lock.unlock()
     }
 
-    func startScan(_: @escaping (_ result: TandemPumpScan) -> Void) -> Bool { false }
+    var scanResults: [TandemPumpScan]?
+    private(set) var stopScanCount = 0
 
-    func stopScan() {}
+    func startScan(_ completion: @escaping (_ result: TandemPumpScan) -> Void) -> Bool {
+        guard let scanResults else { return false }
+        scanResults.forEach(completion)
+        return true
+    }
+
+    func stopScan() {
+        stopScanCount += 1
+    }
 
     var connectedNames: [String] = []
 

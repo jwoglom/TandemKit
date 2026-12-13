@@ -336,5 +336,88 @@ import XCTest
         XCTAssertTrue(manager.isOnboarded)
     }
 
+    // MARK: - Searching for the pump to pair
+
+    private func scan(named name: String, step: UInt8) -> TandemPumpScan {
+        let peripheral = CBPeripheral(identifier: UUID())
+        return TandemPumpScan(
+            bleIdentifier: peripheral.identifier.uuidString,
+            name: name,
+            peripheral: peripheral,
+            advertisementData: [CBAdvertisementDataManufacturerDataKey: Data([0x00, step])]
+        )
+    }
+
+    private func search(for timeout: TimeInterval) -> TandemPumpScan? {
+        let done = expectation(description: "searchForPumpShowingItsCode")
+        var result: TandemPumpScan?
+        manager.searchForPumpShowingItsCode(for: timeout) { scan in
+            result = scan
+            done.fulfill()
+        }
+        wait(for: [done], timeout: timeout + 5)
+        return result
+    }
+
+    private func startAdoptedWithNoPeripheral() {
+        var state = pairedState()
+        state.pumpState.peripheralUuid = nil
+        state.controlHandoff = .needsPairing(since: clock.now)
+        state.adoptedFromAnotherController = true
+        start(state)
+    }
+
+    func testASearchTakesAPumpShowingItsCodeWhateverItsName() {
+        startAdoptedWithNoPeripheral()
+        // The emulator's name ends in digits that are not its serial's, as a pump's may.
+        let showingCode = scan(named: "Tandem Mobi 123", step: TandemPumpScan.codePairingStep)
+        bluetooth.scanResults = [scan(named: "Tandem Mobi 999", step: 0x10), showingCode]
+
+        XCTAssertEqual(search(for: 5)?.bleIdentifier, showingCode.bleIdentifier)
+        XCTAssertEqual(bluetooth.stopScanCount, 1)
+    }
+
+    func testASearchTakesAPumpThisDeviceKnowsUnderAnotherIdentifier() {
+        var state = pairedState()
+        state.controlHandoff = .needsPairing(since: clock.now)
+        start(state)
+        let showingCode = scan(named: "Tandem Mobi 123", step: TandemPumpScan.codePairingStep)
+        bluetooth.scanResults = [showingCode]
+
+        XCTAssertEqual(search(for: 5)?.bleIdentifier, showingCode.bleIdentifier)
+    }
+
+    func testASearchEndsWithNoPumpWhenNoneShowsItsCode() {
+        startAdoptedWithNoPeripheral()
+        bluetooth.scanResults = [scan(named: "Tandem Mobi 123", step: 0x10)]
+
+        XCTAssertNil(search(for: 0.2))
+        XCTAssertEqual(bluetooth.stopScanCount, 1)
+    }
+
+    func testASearchWithBluetoothOffEndsAtOnce() {
+        startAdoptedWithNoPeripheral()
+        bluetooth.scanResults = nil
+
+        XCTAssertNil(search(for: 30))
+    }
+
+    func testPairingWithoutAScanResultFailsAsNotConnectedWhenNoPumpShowsItsCode() {
+        startAdoptedWithNoPeripheral()
+        bluetooth.scanResults = []
+        let done = expectation(description: "pairToTakeControl")
+        var reported: Error?
+        manager.pairToTakeControl(code: "654321", searchingFor: 0.2) { error in
+            reported = error
+            done.fulfill()
+        }
+        wait(for: [done], timeout: 5)
+
+        guard case PumpCommError.pumpNotConnected? = reported as? PumpCommError else {
+            return XCTFail("expected pumpNotConnected, got \(String(describing: reported))")
+        }
+        XCTAssertTrue(manager.state.controlHandoff.needsPairing)
+    }
+
     #endif
 }

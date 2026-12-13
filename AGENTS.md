@@ -325,6 +325,9 @@ Watch are in [docs/trio-on-watch-mobi.md](docs/trio-on-watch-mobi.md).
   controller refuses the connect instead, which reads as out of range, so the screen offers pairing while
   `.taking` too. `pairToTakeControl` forgets the key before it pairs, and a pump whose serial is not
   `lastPumpSerial` fails with `pairedPumpIsAnother` and keeps nothing of the pairing.
+- A host with no scan screen pairs through `pairToTakeControl(code:searchingFor:)`, which takes any pump at its code
+  step. A search held to the last digits of the serial in the advertised name found nothing at faketandem, whose
+  name is not its serial's, and no pump's name is confirmed to be. Another pump refuses the code.
 - `deviceManagerControlDidBecomeReady` goes out once per take, from the first session after it.
 - A manager built from another's export (`adoptedFromAnotherController`, persisted) reports no history
   from before each of its pairings (`historyBeforePairing = .held`): the lender reported it. It has no way

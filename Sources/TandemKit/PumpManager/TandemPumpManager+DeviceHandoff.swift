@@ -86,23 +86,34 @@ extension TandemPumpManager: ExclusiveDeviceControl {
         takeControl(pairingWith: code, peripheral: peripheral, completion: completion)
     }
 
-    /// `pairToTakeControl` without the scan's result: pairs the pump at its code step that the hand-off
-    /// names, for a controller with no screen to choose one on.
+    /// `pairToTakeControl` without the scan's result, for a controller with no screen to choose a pump on.
     public func pairToTakeControl(
         code: String,
         searchingFor timeout: TimeInterval = 60,
         completion: @escaping (Error?) -> Void
     ) {
+        searchForPumpShowingItsCode(for: timeout) { [weak self] scan in
+            guard let self, let scan else {
+                completion(PumpCommError.pumpNotConnected)
+                return
+            }
+            self.pairToTakeControl(code: code, peripheral: scan.peripheral, completion: completion)
+        }
+    }
+
+    /// Any pump at its code step: one that is not the user's refuses the code, and the serial is checked once paired.
+    /// Nothing a pump advertises is known to name it, and a search held to a name or an identifier can find nothing.
+    func searchForPumpShowingItsCode(for timeout: TimeInterval, completion: @escaping (TandemPumpScan?) -> Void) {
         let found = HandoffScanResult()
         let started = bluetooth.startScan { [weak self] scan in
-            guard let self, scan.pairingStep == TandemPumpScan.codePairingStep, self.isHandedOffPump(scan), found.take() else {
+            guard let self, scan.pairingStep == TandemPumpScan.codePairingStep, found.take() else {
                 return
             }
             self.bluetooth.stopScan()
-            self.pairToTakeControl(code: code, peripheral: scan.peripheral, completion: completion)
+            completion(scan)
         }
         guard started else {
-            completion(PumpCommError.pumpNotConnected)
+            completion(nil)
             return
         }
         DispatchQueue.global().asyncAfter(deadline: .now() + timeout) { [weak self] in
@@ -110,7 +121,7 @@ extension TandemPumpManager: ExclusiveDeviceControl {
                 return
             }
             self?.bluetooth.stopScan()
-            completion(PumpCommError.pumpNotConnected)
+            completion(nil)
         }
     }
 
@@ -192,16 +203,6 @@ extension TandemPumpManager: ExclusiveDeviceControl {
         state.pumpState.derivedSecret = nil
         state.pumpState.serverNonce = nil
         state.pumpState.pincode = nil
-    }
-
-    private func isHandedOffPump(_ scan: TandemPumpScan) -> Bool {
-        if let known = state.pumpState.peripheralUuid {
-            return scan.bleIdentifier == known
-        }
-        guard let serial = state.lastPumpSerial, !TandemPumpScan.isSimulatorName(scan.advertisedName) else {
-            return true
-        }
-        return scan.advertisedName.hasSuffix(String(String(serial).suffix(3)))
     }
 }
 

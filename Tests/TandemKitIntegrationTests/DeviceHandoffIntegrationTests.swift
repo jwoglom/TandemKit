@@ -78,7 +78,9 @@ final class DeviceHandoffIntegrationTests: ConformanceTestCase {
 
     /// The pump shows its code and the controller pairs: a new key on the pump, which ends the one before.
     private func pairToTake(_ driver: FaketandemHarness.Driver) throws -> Error? {
-        let scan = try harness.discover(driver)
+        let found = ResultBox<TandemPumpScan?>()
+        driver.manager.searchForPumpShowingItsCode(for: 15) { found.set($0) }
+        let scan = try XCTUnwrap(try found.wait("the search for the pump showing its code", timeout: 20))
         _ = try harness.seedLongTermKey(driver, peripheralId: scan.peripheral.identifier)
         let box = ResultBox<Error?>()
         driver.manager.takeControl(pairingWith: FaketandemHarness.pairingCode, peripheral: scan.peripheral) { box.set($0) }
