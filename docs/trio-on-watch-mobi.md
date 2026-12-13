@@ -53,7 +53,7 @@ What the prototype leaves out, each still as described below:
 - C, connect on demand. The watch page holds a long-lived link while the app is in front.
 - `PumpDeliveryOdometer`, the superseding take and the other loan requirements in the table above.
 - Refusing a release while a bolus runs. The release finalizes a running bolus as a deletion does.
-- The `arm64_32` audit, and every hardware question.
+- `arm64_32` (see A, Dependencies), and every hardware question.
 
 ### What was run
 
@@ -63,7 +63,7 @@ All against faketandem or a stub; no pump. Results still to come are marked pend
 |---|---|
 | `DeviceHandoffTests`, `TandemKitHandoffViewModelTests` (stubbed Bluetooth), on Linux and in the macOS `unit tests` job with the real LoopKit | pass |
 | `DeviceHandoffIntegrationTests` (two managers, one faketandem: release and take with the key held; a second controller pairs, the first pairs again; a lent pump's controller learns its lender paired again), on Linux | pass |
-| `TandemKit-watchOS` builds | pending: the `watchos` job has not run yet |
+| `TandemKit-watchOS` in the macOS `watchos` job (run 49082416216) | simulator: builds. Watch, `arm64_32`: **does not build**. BigInt, under SwiftECC, stops at `Factorial.swift` (`integer literal ... overflows when stored into 'Int'`), before any TandemKit source is compiled for that architecture. Watch, arm64 alone: pending |
 | trio-test-harness run 49079178467, Trio `feat/tandem` on the simulator, phone only: flag off and on; hand off (link dropped, a bolus refused, state kept across a relaunch); take back with the key held; another controller pairs (`pairing/replace`) and gives 0.5 U; take back stops at "paired with another device" after three refused handshakes and sends nothing more; a wrong code is refused; pairing again; the 0.5 U reaches Trio from history once and counts in IOB | pass, with one finding: Trio's home screen kept the reservoir and battery until its next refresh, and showed "Pump Handed Off" only then. Trio reads `pumpStatusHighlight` with a dose, a reservoir reading or a settings change, not with a status update |
 | trio-test-harness, phone and watch: the watch pairs and holds the pump, gives it back, the phone pairs again | pending |
 
@@ -127,9 +127,13 @@ TandemKit issues no LoopKit alerts, which is stale now (see "LoopKit alerts" in 
   - Fix: exclude it on watchOS.
 - **`TandemCore/Common/Extensions/String.swift`.** It anchors localization on `TandemKitHUDProvider`, a UI class, under
   `canImport(SwiftUI)`. It needs a non-UI anchor.
-- **Dependencies.** Check that SwiftECC and BigInt build for watchOS. Pairing never runs on the watch, but TandemCore
-  links them.
-- **`arm64_32` audit.** UInt32 values are converted to `Int` (`CreateIDP.swift:33`, `SetMaxBasalLimit.swift:20`, and
+- **Dependencies.** SwiftECC and BigInt build for the watchOS simulator. BigInt does not compile for `arm64_32`
+  (found by the prototype's `watchos` job): its factorial table holds `Int` literals past 32 bits, and nothing says
+  the rest of it is right where `Int` is 32 bits once that compiles. Pairing runs on the watch at every hand-off, so
+  a watch on `arm64_32` (to verify: the models before Series 9 and Ultra 2) cannot take the pump until the JPAKE
+  curve math runs on something else there, or BigInt is fixed and its arithmetic tested on that architecture. A Watch
+  app that links `TandemKit-watchOS` does not build for those watches either.
+- **`arm64_32` audit.** Not started: the build stops at BigInt first. UInt32 values are converted to `Int` (`CreateIDP.swift:33`, `SetMaxBasalLimit.swift:20`, and
   the other 270-odd `readUint32` call sites, which have not been checked). The watch branch's own rule V3-3 asks for
   fixed-width integers on the watch path.
 
