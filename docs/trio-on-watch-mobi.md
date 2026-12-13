@@ -57,7 +57,7 @@ What the prototype leaves out, each still as described below:
 
 ### What was run
 
-All against faketandem or a stub; no pump. Results still to come are marked pending.
+All against faketandem or a stub; no pump.
 
 | Check | Result |
 |---|---|
@@ -68,7 +68,8 @@ All against faketandem or a stub; no pump. Results still to come are marked pend
 | trio-test-harness run 49080669910, the Trio branch on the simulators, phone and watch | **partial.** The Watch app with `TandemKit-watchOS` built and ran, the phone handed off, and the watch got the export. The watch never found the pump: its search was held to a pump whose advertised name ended in the serial's last digits, which faketandem's does not, and which is confirmed of no pump. The search now takes any pump at its code step, with unit tests, and the integration scenarios pair through it |
 | trio-test-harness run 49085634372, the same with the search fixed | **7 of 8 steps.** The watch refuses a wrong code in about 3 s and pairs with the right one; it reads the reservoir and battery and still holds the pump after the Watch app restarts; the phone refuses to connect meanwhile; "Give pump back" drops the link; the phone's take back stops at "paired with another device" and pairs again; a 0.5 U bolus given on the pump while the watch held it is in Trio's history once, at the pump's time, and in its IOB; a bolus from Trio afterwards works. Not met: "Read pump" on the watch sent the pump nothing, each tap falling inside the 4.5 minutes `ensureCurrentPumpData` answers from its last read. Also: the number pad's first row sat under the clock. Both are changed in the Trio branch. Trio's home screen showed "Pump Handed Off", but only after the phone app had been relaunched, so "at once" is not shown by this run |
 | trio-test-harness run 49091869070, the two changes and the home screen | **3 of 5 checks.** "Read pump" reads on every tap (27 new requests at the pump each time); Trio's home screen showed "Pump Handed Off" about 23 s after the hand-off with no relaunch; the watch pairs and gives back. Not met: at the page's last scroll position the pad's first row was still under the clock, where a tap does not land, so the pad is now a sheet of its own that does not scroll. Not met, and a bug in the kit: "Pair Pump Again" tapped while the phone was still retrying its replaced key reported the pump paired with no handshake and left the phone with no key. The pairing took the retry's link, still up and unanswered, for its own. Fixed in `connect`, with `testPairingWhileTheReplacedKeyIsStillBeingTriedPairsAfresh` failing before the fix and passing after |
-| trio-test-harness, the pad as a sheet and pairing again while the replaced key is still being tried | pending |
+| trio-test-harness run 49097213622, the pad as a sheet and pairing again while the replaced key is still being tried | **pass, 5 of 5.** On the watch the PIN line and all four rows show at once and every key took its first tap; the watch pairs, holds and gives back. On the phone, "Pair Pump Again" tapped 25 s after "Take Back Pump", between two refused handshakes with the replaced key, raised no "Pump Already Connected" prompt and ran a whole new handshake (`Jpake1aRequest` through `Jpake4KeyConfirmationRequest`) at the pump; Trio's home screen went back to the reservoir and battery, a 0.1 U bolus from Trio is in its history once, and the app reconnects after a relaunch |
+| `TandemKitIntegrationTests`, all of it, on Linux with the pairing fix | pass (271 tests) |
 
 ## How Trio on Watch works
 
