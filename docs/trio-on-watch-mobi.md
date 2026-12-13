@@ -1,6 +1,7 @@
 # Tandem Mobi on Trio on Watch: what it would take
 
-Investigation, 2026-12-11. Contributor-facing. Nothing here is built or tested.
+Investigation, 2026-12-11, and a prototype of the hand-off, 2026-12-13 (see [Prototype](#prototype-2026-12-13)).
+Contributor-facing. Nothing here has run on a pump, and none of it is for use on a person.
 
 Sources read: dnzxy/Trio `feat/trio-on-watch` @ `ffa2351` (its `docs/trio-on-watch/`, `Trio Watch App Extension/Loan/`,
 `Trio/Sources/Services/WatchManager/`), dnzxy/MedtrumKit `feat/trio-on-watch` @ `4688245`, dnzxy/LoopKit
@@ -11,6 +12,60 @@ Hardware facts, from the maintainer (2026-12-11): a Mobi does not accept a secon
 and it does not accept two devices connected at once. Every move of the pump between phone and watch is a full
 re-pairing. On a Mobi, pairing needs the pump on its wireless charging pad, a double-press of its button, and the
 6-digit pairing code (TandemKitUI's pairing steps).
+
+## Prototype (2026-12-13)
+
+Built on the re-pairing constraint: every move of the pump is a pairing with its 6-digit code. Branch
+`cc/epic-wozniak-1ze4c9` in each repository.
+
+**TandemKit**, behind the `deviceHandoff` feature flag, off by default (rules in `CLAUDE.md`, "Handing the pump to
+another controller"):
+- `ControlHandoff` (persisted): `.holding`, `.released`, `.taking`, `.needsPairing`. Released or needing a pairing,
+  the driver connects to nothing and refuses every dose.
+- `ExclusiveDeviceControl` and `DeviceConfigurationSharing` (LoopKit's protocols, as the watch branch uses them):
+  `releaseControl()`, `takeControl()`, `exportConfiguration()`, `init(adopting:localState:)`. The export carries no
+  key.
+- `pairToTakeControl(code:peripheral:)` for a screen with a scan, and `pairToTakeControl(code:searchingFor:)` for a
+  host without TandemKitUI: it pairs the pump the hand-off names, at its code step, and refuses another pump
+  (`pairedPumpIsAnother`).
+- A key the pump stops taking: `jpakeFailureLimit` failed handshakes while taking put the driver in `.needsPairing`,
+  and it stops trying. An adopted manager does the same while it holds the pump, since nothing tells it the lender
+  paired again.
+- "Hand off pump" in the pump's settings (TandemKitUI): hand off, take back with the key held, pair again.
+- `TandemKit-watchOS`: TandemCore and the driver for watchOS, without TandemKitUI (section A).
+- History: the lender keeps its ledgers and reports what the borrower gave from the pump's history, under the pump's
+  own identities, once it has the pump back. The borrower reports no history from before each of its pairings. This
+  is neither design under E: nothing comes back from the watch, and the lender floors nothing.
+
+**faketandem**: `POST /api/state/pairing/replace` stands in for another controller pairing: it drops the link and
+replaces the key, so the app's next handshake fails as it would at a pump someone else paired.
+
+**Trio** (jwoglom-osaid/Trio): `feat/trio-on-watch` merged into the Trio that carries TandemKit (step 0), plus a
+debug-only "Tandem pump" page in the Watch app. The watch asks the phone for the export, which the phone gives only
+once it has handed the pump off; the user enters the pump's code on the watch; the watch pairs, holds the link and
+shows the reservoir, battery and last read; "Give pump back" releases it. **The watch sends the pump no insulin
+command.** It is not wired into the loan (`LoanPump`, `LoanablePump`): that needs the odometer and the connect-on-demand
+mode below, and its state machine reworked for a take that waits on the user.
+
+**trio-test-harness**: the Watch app's launch passes faketandem's address, as the phone app's does.
+
+What the prototype leaves out, each still as described below:
+- C, connect on demand. The watch page holds a long-lived link while the app is in front.
+- `PumpDeliveryOdometer`, the superseding take and the other loan requirements in the table above.
+- Refusing a release while a bolus runs. The release finalizes a running bolus as a deletion does.
+- The `arm64_32` audit, and every hardware question.
+
+### What was run
+
+All against faketandem or a stub; no pump. Results still to come are marked pending.
+
+| Check | Result |
+|---|---|
+| `DeviceHandoffTests`, `TandemKitHandoffViewModelTests` (stubbed Bluetooth), on Linux and in the macOS `unit tests` job with the real LoopKit | pass |
+| `DeviceHandoffIntegrationTests` (two managers, one faketandem: release and take with the key held; a second controller pairs, the first pairs again; a lent pump's controller learns its lender paired again), on Linux | pass |
+| `TandemKit-watchOS` builds | pending: the `watchos` job has not run yet |
+| trio-test-harness, phone only: hand off, take back with the key held, another controller pairs (`pairing/replace`) and boluses, take back by pairing, the bolus reaches Trio from history once | pending |
+| trio-test-harness, phone and watch: the watch pairs and holds the pump, gives it back, the phone pairs again | pending |
 
 ## How Trio on Watch works
 

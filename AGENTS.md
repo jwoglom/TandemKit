@@ -48,6 +48,13 @@ classes it runs, so a new one goes on both lists.
 Behaviour that returns after being dropped with its code needs tests written against the current
 architecture, not restored from git history.
 
+### watchOS build
+`TandemKit-watchOS` builds TandemCore and the driver for watchOS, without TandemKitUI, for a host that runs the
+pump manager on a watch. Every file under `Sources/TandemCore` and `Sources/TandemKit` is a member
+(`check_xcodeproj_source_membership.rb`), so what only iOS has goes under `#if os(iOS)`: `canImport(UIKit)` and
+`canImport(SwiftUI)` are true on watchOS. The `watchos` job in `.github/workflows/macos.yml` builds it against
+`LoopKit-watchOS`.
+
 ### Harmonize lint rules
 Run `swift test --package-path HarmonizeRules` (`--filter` with a rule's name for one rule); the
 Linux workflow's `harmonize` job runs it. Don't add to a rule's baseline to get a new violation through.
