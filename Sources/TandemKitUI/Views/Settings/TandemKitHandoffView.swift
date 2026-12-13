@@ -13,7 +13,7 @@ struct TandemKitHandoffView: View {
             case let .released(at):
                 releasedSections(since: at)
             case .taking:
-                takingSection
+                takingSections
             case .needsPairing:
                 needsPairingSections
             }
@@ -98,7 +98,7 @@ struct TandemKitHandoffView: View {
         }
     }
 
-    private var takingSection: some View {
+    @ViewBuilder private var takingSections: some View {
         Section {
             HStack {
                 ProgressView()
@@ -107,6 +107,20 @@ struct TandemKitHandoffView: View {
             }
             .accessibilityIdentifier("handoff_status_taking")
         }
+        // A pump still connected to the other device refuses the connect, which reads as out of range.
+        Section(footer: Text(
+            "If another device paired with the pump, this device cannot reconnect until you pair again with the pump's 6-digit code.",
+            comment: "Footer under the button that pairs again while this device is reconnecting to the pump"
+        )) {
+            pairAgainButton
+        }
+    }
+
+    private var pairAgainButton: some View {
+        Button(String(localized: "Pair Pump Again", comment: "Button that starts pairing to take the pump back")) {
+            viewModel.pairAgain()
+        }
+        .accessibilityIdentifier("handoff_pair")
     }
 
     @ViewBuilder private var needsPairingSections: some View {
@@ -122,10 +136,7 @@ struct TandemKitHandoffView: View {
             )
         }
         Section {
-            Button(String(localized: "Pair Pump Again", comment: "Button that starts pairing to take the pump back")) {
-                viewModel.pairAgain()
-            }
-            .accessibilityIdentifier("handoff_pair")
+            pairAgainButton
         }
     }
 }

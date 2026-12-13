@@ -298,6 +298,37 @@ host queue, so its state stays behind its lock.
   segment change the remainder over-counts wherever the pump runs it below its highest rate; across two
   or more, a later manager's load reports the parts past the first again, which both hosts count too.
 
+### Handing the pump to another controller
+Behind `deviceHandoff` (off by default), and untested on a pump. The design and what is left for Trio on
+Watch are in [docs/trio-on-watch-mobi.md](docs/trio-on-watch-mobi.md).
+- A Mobi holds one pairing key and one link, so another controller (a watch, another phone) takes the pump
+  only by pairing it afresh, on the charging pad with its 6-digit code, and so does the first one to take
+  it back. Nothing is handed over that would let a second device connect: `exportConfiguration` carries
+  settings, the pump's serial and the last ids minted, and no key, ledger, held dose or reading.
+- `ControlHandoff` (persisted) is who the driver takes to hold the pump: `.holding`, `.released`,
+  `.taking` (trying the key it holds) or `.needsPairing`. While released or needing a pairing nothing
+  connects, reconnects or is sent, and `enactBolus` and `enactTempBasal` fail with `controlReleased` or
+  `controlNeedsPairing` (`controlRefusal`), which `connectIfNeeded` checks ahead of a live session.
+- `releaseControl` finalizes what the host holds as `delete()` does, without the "Pump Removed" marker,
+  then drops the link. The pump keeps delivering, so a running temp is cut at the release with its
+  remainder a dose of its own. The key is kept: until someone else pairs, the pump still takes it.
+- `takeControl` tries that key. `jpakeFailureLimit` failed handshakes while `.taking` mean another
+  controller paired, and the driver stops trying (`.needsPairing`). A pump still connected to the other
+  controller refuses the connect instead, which reads as out of range, so the screen offers pairing while
+  `.taking` too. `pairToTakeControl` forgets the key before it pairs, and a pump whose serial is not
+  `lastPumpSerial` fails with `pairedPumpIsAnother` and keeps nothing of the pairing.
+- `deviceManagerControlDidBecomeReady` goes out once per take, from the first session after it.
+- A manager built from another's export (`adoptedFromAnotherController`, persisted) reports no history
+  from before each of its pairings (`historyBeforePairing = .held`): the lender reported it. It has no way
+  to hear that the lender paired again but its key failing, so the same handshake failures while it is
+  `.holding` put it in `.needsPairing`, where any other manager keeps retrying as a connection issue.
+- The lender keeps its ledgers, so what the borrower gave reaches the host from the pump's history, under
+  the pump's own identities, once it is back: late, and from history only, so everything in History
+  backfill about a pump bolus read after the fact applies to the whole loan.
+- Still open: `PumpDeliveryOdometer` is not implemented, so a host that reconciles a loan by delivery
+  totals has nothing to check against. What iOS and watchOS keep of the Bluetooth bond across a re-pair,
+  and whether a Mobi drops a connected controller when another pairs, are unconfirmed.
+
 ### History backfill and dose reporting
 - The pump sends `.bolusChange` at both activation and completion, and each kicks a history tick;
   one requested while a tick runs runs straight after it instead of being dropped.
