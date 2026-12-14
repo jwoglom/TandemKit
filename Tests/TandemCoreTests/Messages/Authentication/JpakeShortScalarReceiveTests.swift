@@ -191,27 +191,25 @@ final class JpakeShortScalarReceiveTests: XCTestCase {
     /// The assembled cargo keeps the packet CRC, so the payload every JPAKE response hands back is
     /// two bytes longer than what the pump generated. That has to be transparent to the crypto.
     func testRealHandshakeSurvivesTheReceivePath() throws {
-        #if canImport(SwiftECC) && canImport(BigInt) && canImport(CryptoKit)
-            let password = Data("123456".utf8)
-            let client = EcJpake(role: .client, password: password, random: JpakeAuthBuilder.defaultRandom)
-            let pump = EcJpake(role: .server, password: password, random: JpakeAuthBuilder.defaultRandom)
+        let password = Data("123456".utf8)
+        let client = EcJpake(role: .client, password: password, random: JpakeAuthBuilder.defaultRandom)
+        let pump = EcJpake(role: .server, password: password, random: JpakeAuthBuilder.defaultRandom)
 
-            let pumpFrames = try XCTUnwrap(JpakeRound1Framing.splitRound1(pump.getRound1()))
-            let a = try XCTUnwrap(receiveJpake1a(payload: pumpFrames.first))
-            let b = try XCTUnwrap(receiveJpake1b(payload: pumpFrames.second))
-            client.readRound1(JpakeRound1Framing.joinRound1(first: a.centralChallengeHash, second: b.centralChallengeHash))
+        let pumpFrames = try XCTUnwrap(JpakeRound1Framing.splitRound1(pump.getRound1()))
+        let a = try XCTUnwrap(receiveJpake1a(payload: pumpFrames.first))
+        let b = try XCTUnwrap(receiveJpake1b(payload: pumpFrames.second))
+        client.readRound1(JpakeRound1Framing.joinRound1(first: a.centralChallengeHash, second: b.centralChallengeHash))
 
-            let clientFrames = try XCTUnwrap(JpakeRound1Framing.splitRound1(client.getRound1()))
-            pump.readRound1(JpakeRound1Framing.joinRound1(first: clientFrames.first, second: clientFrames.second))
+        let clientFrames = try XCTUnwrap(JpakeRound1Framing.splitRound1(client.getRound1()))
+        pump.readRound1(JpakeRound1Framing.joinRound1(first: clientFrames.first, second: clientFrames.second))
 
-            let two = try XCTUnwrap(receiveJpake2(payload: pump.getRound2()))
-            client.readRound2(two.centralChallengeHash)
-            pump.readRound2(client.getRound2())
+        let two = try XCTUnwrap(receiveJpake2(payload: pump.getRound2()))
+        client.readRound2(two.centralChallengeHash)
+        pump.readRound2(client.getRound2())
 
-            let secret = client.deriveSecret()
-            XCTAssertFalse(secret.isEmpty)
-            XCTAssertEqual(secret, pump.deriveSecret())
-        #endif
+        let secret = client.deriveSecret()
+        XCTAssertFalse(secret.isEmpty)
+        XCTAssertEqual(secret, pump.deriveSecret())
     }
 
     // MARK: - Direct construction

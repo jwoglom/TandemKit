@@ -150,54 +150,50 @@ final class JpakeRound1FramingTests: XCTestCase {
     }
 }
 
-#if canImport(SwiftECC) && canImport(BigInt) && canImport(CryptoKit)
+/// The framing has to be transparent to the crypto: a payload that goes out as two frames and
+/// comes back reassembled must still let both sides agree on a secret.
+final class JpakeRound1FramingCryptoTests: XCTestCase {
+    func testHandshakeSurvivesFrameSplitAndRejoin() throws {
+        let password = Data("123456".utf8)
+        let client = EcJpake(role: .client, password: password, random: JpakeAuthBuilder.defaultRandom)
+        let server = EcJpake(role: .server, password: password, random: JpakeAuthBuilder.defaultRandom)
 
-    /// The framing has to be transparent to the crypto: a payload that goes out as two frames and
-    /// comes back reassembled must still let both sides agree on a secret.
-    final class JpakeRound1FramingCryptoTests: XCTestCase {
-        func testHandshakeSurvivesFrameSplitAndRejoin() throws {
-            let password = Data("123456".utf8)
-            let client = EcJpake(role: .client, password: password, random: JpakeAuthBuilder.defaultRandom)
-            let server = EcJpake(role: .server, password: password, random: JpakeAuthBuilder.defaultRandom)
+        // Each side's round 1 goes out as two 165-byte frames and is reassembled by the peer,
+        // exactly as JpakeAuthBuilder does over the wire.
+        let clientFrames = try XCTUnwrap(JpakeRound1Framing.splitRound1(client.getRound1()))
+        let serverFrames = try XCTUnwrap(JpakeRound1Framing.splitRound1(server.getRound1()))
+        XCTAssertEqual(clientFrames.first.count, 165)
+        XCTAssertEqual(clientFrames.second.count, 165)
 
-            // Each side's round 1 goes out as two 165-byte frames and is reassembled by the peer,
-            // exactly as JpakeAuthBuilder does over the wire.
-            let clientFrames = try XCTUnwrap(JpakeRound1Framing.splitRound1(client.getRound1()))
-            let serverFrames = try XCTUnwrap(JpakeRound1Framing.splitRound1(server.getRound1()))
-            XCTAssertEqual(clientFrames.first.count, 165)
-            XCTAssertEqual(clientFrames.second.count, 165)
+        client.readRound1(JpakeRound1Framing.joinRound1(first: serverFrames.first, second: serverFrames.second))
+        server.readRound1(JpakeRound1Framing.joinRound1(first: clientFrames.first, second: clientFrames.second))
 
-            client.readRound1(JpakeRound1Framing.joinRound1(first: serverFrames.first, second: serverFrames.second))
-            server.readRound1(JpakeRound1Framing.joinRound1(first: clientFrames.first, second: clientFrames.second))
+        let clientRound2 = client.getRound2()
+        let serverRound2 = server.getRound2()
+        client.readRound2(serverRound2)
+        server.readRound2(clientRound2)
 
-            let clientRound2 = client.getRound2()
-            let serverRound2 = server.getRound2()
-            client.readRound2(serverRound2)
-            server.readRound2(clientRound2)
-
-            let clientSecret = client.deriveSecret()
-            XCTAssertFalse(clientSecret.isEmpty)
-            XCTAssertEqual(clientSecret, server.deriveSecret())
-        }
-
-        /// A real round-1 payload must always split into two frames, whatever length the scalars
-        /// happened to encode to.
-        func testRealRound1AlwaysSplitsIntoTwoFrames() throws {
-            for index in 0 ..< 5 {
-                let jpake = EcJpake(
-                    role: .client,
-                    password: Data("12345\(index)".utf8),
-                    random: JpakeAuthBuilder.defaultRandom
-                )
-                let round1 = jpake.getRound1()
-                let frames = try XCTUnwrap(
-                    JpakeRound1Framing.splitRound1(round1),
-                    "round 1 of \(round1.count) bytes failed to split"
-                )
-                XCTAssertEqual(frames.first.count, 165)
-                XCTAssertEqual(frames.second.count, 165)
-            }
-        }
+        let clientSecret = client.deriveSecret()
+        XCTAssertFalse(clientSecret.isEmpty)
+        XCTAssertEqual(clientSecret, server.deriveSecret())
     }
 
-#endif
+    /// A real round-1 payload must always split into two frames, whatever length the scalars
+    /// happened to encode to.
+    func testRealRound1AlwaysSplitsIntoTwoFrames() throws {
+        for index in 0 ..< 5 {
+            let jpake = EcJpake(
+                role: .client,
+                password: Data("12345\(index)".utf8),
+                random: JpakeAuthBuilder.defaultRandom
+            )
+            let round1 = jpake.getRound1()
+            let frames = try XCTUnwrap(
+                JpakeRound1Framing.splitRound1(round1),
+                "round 1 of \(round1.count) bytes failed to split"
+            )
+            XCTAssertEqual(frames.first.count, 165)
+            XCTAssertEqual(frames.second.count, 165)
+        }
+    }
+}
