@@ -79,7 +79,7 @@ of it is built and what was run is in the two tables at its end.
 
 | The loan needs | TandemKit |
 |---|---|
-| `PumpDeliveryOdometer.deliveredUnits`, a total that only grows, read by the phone at Start and again at Take Back; the difference is audited against what the watch booked | `PumpDeliveryTotal` (persisted as `state.deliveryOdometer`): a count of the pump's own history, by sequence number, from the first history pass a manager makes. `BolusCompleted` and `BolexCompleted` add `insulinDelivered`; each `BasalDelivery` record adds 300 s at its `commandedRate`, and the next record, or a `PumpingSuspended`, takes back the part of a cycle that did not run. A bolus under way at the read adds its share at the pump's delivery rate. The lender keeps counting from where it stopped once it has the pump back, since the loan's records are all in the pump |
+| `PumpDeliveryOdometer.deliveredUnits`, a total that only grows, read by the phone at Start and again at Take Back; the difference is audited against what the watch booked | `PumpDeliveryTotal` (persisted as `state.deliveryOdometer`): a count of the pump's own history, by sequence number, from the first history pass a manager makes. `BolusCompleted` and `BolexCompleted` add `insulinDelivered`; each `BasalDelivery` record adds 300 s at its `commandedRate`, and the next record, or a `PumpingSuspended`, takes back the part of a cycle that did not run. The cycle in progress at a read counts for the seconds it had run by the pump's clock at that pass's anchor, and whole when the pass took none. A bolus under way at the read adds its share at the pump's delivery rate. The lender keeps counting from where it stopped once it has the pump back, since the loan's records are all in the pump |
 | `deliveryPulseUnits` | 0.001 U, the resolution of the records |
 | `refreshDeliveredUnits()` inside the phone's 60 s lend budget | A sync, then up to `deliveryRefreshTimeout` (20 s) for the history pass it starts to count through the pump's newest record. False with `historyBackfill` off, or when the pass has not reached the pump's newest record: no loan starts then |
 | A total the host can tell is unreliable | When records it has not counted can no longer be read (pruned, unreadable, or the walk ended short), the count starts over from zero at the pump's newest record, and the loan's audit reads a total below the last as unreliable. A restart from a total of zero is not told apart |
@@ -116,11 +116,14 @@ Known gaps, each erring toward more insulin counted:
 - An unanswered watch bolus the kit cannot settle is booked by the watch as delivered, under an identity of the
   watch's own. `WatchDoseIntent.resolve` takes a total that moved less than one pulse as "not delivered", and a
   history total moves with every basal cycle.
-- The audit compares the total with basal expected by the wall clock. The pump changes rate at its next 5-minute
-  cycle and the count takes a whole cycle at its record, so a long loan with many temp changes can drift past the
-  audit's 0.15 U band and book an external bolus or raise a shortfall notice that no insulin explains.
-- After a Take Back the watch never hears of, the audit books the excess as an external bolus and the lender's history
-  then reports the same insulin.
+- The audit compares the total with basal expected by the wall clock, and the pump changes rate at its next 5-minute
+  cycle. Each rate change so leaves up to 5 minutes at the difference between the two rates, which the booked rows
+  do miscount, as they do with no loan. Over a loan the changes cancel, down to the difference between the rates in
+  force at its two ends, so the audit's 0.15 U band is passed only when those are more than about 1.8 U/hr apart.
+  The total itself no longer adds to this: it takes the cycle in progress at each read for the seconds it had run.
+- When the watch's records never arrive, the lender's history reports the loan's doses after the Take Back audit has
+  booked them as an external bolus. Trio recomputes the audit of a window whenever a pump record dated inside it is
+  stored (`WatchLoanCoordinator.pumpRecordsStored`), which replaces that bolus. A notice already shown stays.
 
 ### arm64_32
 

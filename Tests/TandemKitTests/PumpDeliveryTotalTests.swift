@@ -101,6 +101,53 @@ final class PumpDeliveryTotalTests: XCTestCase {
         XCTAssertEqual(restored?.units ?? 0, 1.2 * 150 / 3600 + 0.1, accuracy: 1e-9)
     }
 
+    func testTheCycleInProgressAtTheReadCountsOnlyTheSecondsItHadRun() {
+        var total = total()
+        total.count([cycle(101, at: 1000, rate: 1200), cycle(102, at: 1300, rate: 1200)])
+
+        total.markRead(at: Self.readAt, pumpTimeSec: 1390)
+
+        XCTAssertEqual(total.units, 0.1 + 1.2 * 90 / 3600, accuracy: 1e-9)
+    }
+
+    func testTheCycleInProgressAtOneReadIsWholeOnceTheNextRecordIsCounted() {
+        var total = total()
+        total.count([cycle(101, at: 1000, rate: 1200)])
+        total.markRead(at: Self.readAt, pumpTimeSec: 1090)
+
+        total.count([cycle(102, at: 1300, rate: 600)])
+        total.markRead(at: Self.readAt.addingTimeInterval(300), pumpTimeSec: 1300)
+
+        XCTAssertEqual(total.units, 0.1, accuracy: 1e-9)
+    }
+
+    func testACycleWhoseNextRecordIsLateAtTheReadCountsWhole() {
+        var total = total()
+        total.count([cycle(101, at: 1000, rate: 1200)])
+
+        total.markRead(at: Self.readAt, pumpTimeSec: 1420)
+
+        XCTAssertEqual(total.units, 0.1, accuracy: 1e-9)
+    }
+
+    func testAReadOnAClockBehindTheCyclesStartLeavesItWhole() {
+        var total = total()
+        total.count([cycle(101, at: 5000, rate: 1200)])
+
+        total.markRead(at: Self.readAt, pumpTimeSec: 1400)
+
+        XCTAssertEqual(total.units, 0.1, accuracy: 1e-9)
+    }
+
+    func testASuspendedPumpHasNoCycleInProgressAtTheRead() {
+        var total = total()
+        total.count([cycle(101, at: 1000, rate: 1200), suspend(102, at: 1060)])
+
+        total.markRead(at: Self.readAt, pumpTimeSec: 1100)
+
+        XCTAssertEqual(total.units, 1.2 * 60 / 3600, accuracy: 1e-9)
+    }
+
     func testAClockSetInsideACycleLeavesItWhole() {
         var total = total()
 
@@ -130,6 +177,7 @@ final class PumpDeliveryTotalTests: XCTestCase {
     func testTheCountSurvivesBeingSaved() {
         var total = total(after: UInt32.max - 10)
         total.count([cycle(UInt32.max - 9, at: UInt32.max - 400, rate: 1200), bolus(UInt32.max - 8, id: 65535, delivered: 25)])
+        total.markRead(at: Self.readAt, pumpTimeSec: UInt32.max - 100)
 
         XCTAssertEqual(PumpDeliveryTotal(rawValue: total.rawValue), total)
     }

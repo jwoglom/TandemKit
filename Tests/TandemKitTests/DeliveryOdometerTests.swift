@@ -61,7 +61,8 @@ import XCTest
         storing logs: [HistoryLog] = [],
         covering covered: ClosedRange<UInt32>,
         pumpEnd: UInt32? = nil,
-        deepBackfillComplete: Bool = false
+        deepBackfillComplete: Bool = false,
+        clock anchor: PumpClockAnchor? = nil
     ) {
         manager.storeHistoryLogs(logs, now: clock.now)
         manager.advanceDeliveryOdometer(
@@ -72,10 +73,15 @@ import XCTest
                 isDeepBackfillComplete: deepBackfillComplete,
                 emitFloor: .distantPast,
                 startedAt: clock.now,
-                pumpSequenceRange: 1 ... (pumpEnd ?? covered.upperBound)
+                pumpSequenceRange: 1 ... (pumpEnd ?? covered.upperBound),
+                clock: anchor.map { .anchor($0) } ?? .notTaken
             ),
             pumpSerial: serial
         )
+    }
+
+    private func pumpClock(_ pumpTimeSec: UInt32, secondsBeforeThePass: TimeInterval = 0) -> PumpClockAnchor {
+        PumpClockAnchor(sequenceNum: 0, pumpTimeSec: pumpTimeSec, phoneDate: clock.now.addingTimeInterval(-secondsBeforeThePass))
     }
 
     private func startCounting(at sequenceNum: UInt32 = 100) {
@@ -107,6 +113,45 @@ import XCTest
         XCTAssertEqual(manager.deliveredUnits?.units, 1.7)
         XCTAssertEqual(manager.deliveredUnits?.at, clock.now)
         XCTAssertEqual(TandemPumpManagerState(rawValue: manager.rawState).deliveryOdometer, manager.state.deliveryOdometer)
+    }
+
+    func testTheCycleInProgressCountsForTheSecondsItHadRunByThePassesClockRead() {
+        startCounting()
+        clock.advance(by: .minutes(10))
+
+        pass(storing: [cycle(101, at: 1000), cycle(102, at: 1300)], covering: 100 ... 102, clock: pumpClock(1390))
+
+        XCTAssertEqual(manager.deliveredUnits?.units, 0.13)
+        XCTAssertEqual(TandemPumpManagerState(rawValue: manager.rawState).deliveryOdometer, manager.state.deliveryOdometer)
+    }
+
+    func testAClockReadTakenBeforeThePassIsCarriedToItsStart() {
+        startCounting()
+        clock.advance(by: .minutes(10))
+
+        pass(storing: [cycle(101, at: 1000)], covering: 100 ... 101, clock: pumpClock(1060, secondsBeforeThePass: 30))
+
+        XCTAssertEqual(manager.deliveredUnits?.units, 0.03)
+    }
+
+    func testAPassWithNothingNewCountsWhatTheCycleInProgressRanSince() {
+        startCounting()
+        pass(storing: [cycle(101, at: 1000)], covering: 100 ... 101, clock: pumpClock(1030))
+        XCTAssertEqual(manager.deliveredUnits?.units, 0.01)
+        clock.advance(by: .minutes(2))
+
+        pass(covering: 100 ... 101, clock: pumpClock(1150))
+
+        XCTAssertEqual(manager.deliveredUnits?.units, 0.05)
+    }
+
+    func testAPassWithNoClockReadCountsTheCycleInProgressWhole() {
+        startCounting()
+        clock.advance(by: .minutes(10))
+
+        pass(storing: [cycle(101, at: 1000)], covering: 100 ... 101)
+
+        XCTAssertEqual(manager.deliveredUnits?.units, 0.1)
     }
 
     func testAPassWithNothingNewMovesOnlyTheReadTime() {

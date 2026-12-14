@@ -375,7 +375,11 @@ Watch are in [docs/trio-on-watch-mobi.md](docs/trio-on-watch-mobi.md).
   persisted), not a reading: `BolusCompleted` and `BolexCompleted` amounts, and 300 s at each BasalDelivery
   record's `commandedRate`, less what the next record or a `PumpingSuspended` shows did not run. It counts
   only inside a history pass that reached the pump's newest record, so it is whole through `readAt`, and a
-  bolus under way then is added at the pump's delivery rate. Records it can no longer read start it over
+  bolus under way then is added at the pump's delivery rate. The cycle in progress at `readAt` counts for the
+  seconds it had run by the pump's clock at the pass's anchor (`readPumpTimeSec`), and whole with no anchor: a
+  host auditing a loan compares two reads, and a whole cycle at each was up to 5 minutes of basal off. The cycle in progress at `readAt` counts for the
+  seconds it had run by the pump's clock at the pass's anchor (`readPumpTimeSec`), and whole with no anchor: a
+  host auditing a loan compares two reads, and a whole cycle at each was up to 5 minutes of basal off. Records it can no longer read start it over
   from zero, which a host auditing a loan sees as a total below the last. The export gives the total as a
   reading and not the count: the lender counts the loan itself, from the records, once it has the pump
   back. Nothing is counted until `deviceHandoff` has been on (`countsDelivery`), or a manager is built

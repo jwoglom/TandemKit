@@ -16,7 +16,9 @@ public struct PumpDeliveryTotal: Equatable, RawRepresentable {
     public var basalMilliunitSeconds: Int64
     /// Phone time of the read of the pump's newest record the count is complete to.
     public var readAt: Date
-    /// The last cycle, counted whole until a later record shows the pump cut it short.
+    /// The pump's clock at `readAt`. Without one the cycle in progress then counts whole.
+    var readPumpTimeSec: UInt32?
+    /// The last cycle, counted whole in `basalMilliunitSeconds` until a later record shows the pump cut it short.
     var openCycle: OpenCycle?
     /// The last boluses counted, so one still held as under way is not counted twice.
     var recentBolusIds: [Int] = []
@@ -35,8 +37,15 @@ public struct PumpDeliveryTotal: Equatable, RawRepresentable {
         self.readAt = readAt
     }
 
+    /// As of `readAt`: the cycle in progress then counts only the seconds it had run.
     public var units: Double {
-        Double(bolusMilliunits) / 1000 + Double(basalMilliunitSeconds) / (1000 * TimeInterval.hours(1))
+        let stillToRun = openCycle.flatMap { open in readPumpTimeSec.map { Self.unrun(open, at: $0) } } ?? 0
+        return Double(bolusMilliunits) / 1000 + Double(basalMilliunitSeconds - stillToRun) / (1000 * TimeInterval.hours(1))
+    }
+
+    mutating func markRead(at date: Date, pumpTimeSec: UInt32?) {
+        readAt = date
+        readPumpTimeSec = pumpTimeSec
     }
 
     func hasCounted(bolusId: Int) -> Bool {
@@ -70,15 +79,18 @@ public struct PumpDeliveryTotal: Equatable, RawRepresentable {
         recentBolusIds = Array((recentBolusIds + [bolusId]).suffix(Self.recentBolusLimit))
     }
 
-    /// A clock set inside the cycle reads as a negative or a long one, and the cycle stays whole.
     private mutating func closeCycle(at pumpTimeSec: UInt32) {
         defer { openCycle = nil }
         guard let open = openCycle else { return }
+        basalMilliunitSeconds -= Self.unrun(open, at: pumpTimeSec)
+    }
+
+    /// Milliunits per hour times the seconds of `open` not run by `pumpTimeSec`. A clock set inside the cycle
+    /// reads as a negative or a long one, and the cycle stays whole.
+    private static func unrun(_ open: OpenCycle, at pumpTimeSec: UInt32) -> Int64 {
         let elapsed = Int64(pumpTimeSec) - Int64(open.pumpTimeSec)
         let cycle = Int64(PumpBasalTimeline.cycle)
-        if elapsed >= 0, elapsed < cycle {
-            basalMilliunitSeconds -= Int64(open.commandedRate) * (cycle - elapsed)
-        }
+        return elapsed >= 0 && elapsed < cycle ? Int64(open.commandedRate) * (cycle - elapsed) : 0
     }
 
     // MARK: - RawRepresentable
@@ -97,6 +109,7 @@ public struct PumpDeliveryTotal: Equatable, RawRepresentable {
         bolusMilliunits = bolus
         basalMilliunitSeconds = basal
         self.readAt = readAt
+        readPumpTimeSec = (rawValue["readPumpTimeSec"] as? NSNumber)?.uint32Value
         if let time = (rawValue["openCycleTime"] as? NSNumber)?.uint32Value, let rate = rawValue["openCycleRate"] as? Int {
             openCycle = OpenCycle(pumpTimeSec: time, commandedRate: rate)
         }
@@ -112,6 +125,9 @@ public struct PumpDeliveryTotal: Equatable, RawRepresentable {
             "readAt": readAt,
             "recentBolusIds": recentBolusIds
         ]
+        if let readPumpTimeSec {
+            raw["readPumpTimeSec"] = NSNumber(value: readPumpTimeSec)
+        }
         if let openCycle {
             raw["openCycleTime"] = NSNumber(value: openCycle.pumpTimeSec)
             raw["openCycleRate"] = openCycle.commandedRate

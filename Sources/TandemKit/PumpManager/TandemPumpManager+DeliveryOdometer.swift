@@ -96,7 +96,7 @@ extension TandemPumpManager: PumpDeliveryOdometer {
         }
         let counted = state.deliveryOdometer.flatMap { $0.pumpSerial == serial.rawValue ? $0 : nil }
         if var total = counted, total.throughSequenceNum >= pumpEnd {
-            total.readAt = outcome.startedAt
+            total.markRead(at: outcome.startedAt, pumpTimeSec: Self.pumpTime(at: outcome))
             state.deliveryOdometer = total
             return
         }
@@ -138,8 +138,17 @@ extension TandemPumpManager: PumpDeliveryOdometer {
             return
         }
         total.throughSequenceNum = covered.upperBound
-        total.readAt = outcome.startedAt
+        total.markRead(at: outcome.startedAt, pumpTimeSec: Self.pumpTime(at: outcome))
         state.deliveryOdometer = total
+    }
+
+    /// The pump's clock when the pass began, carried from the anchor's own read to `startedAt` on the phone's.
+    private static func pumpTime(at outcome: HistoryBackfillCoordinator.TickOutcome) -> UInt32? {
+        guard case let .anchor(anchor) = outcome.clock else {
+            return nil
+        }
+        let sinceAnchor = outcome.startedAt.timeIntervalSince(anchor.phoneDate).rounded()
+        return Int64(exactly: sinceAnchor).flatMap { UInt32(exactly: Int64(anchor.pumpTimeSec) + $0) }
     }
 
     private func startDeliveryOdometer(
@@ -147,6 +156,8 @@ extension TandemPumpManager: PumpDeliveryOdometer {
         outcome: HistoryBackfillCoordinator.TickOutcome,
         pumpSerial serial: HistoryLogSyncIdentifier.PumpSerial
     ) {
-        state.deliveryOdometer = PumpDeliveryTotal(pumpSerial: serial.rawValue, startingAfter: sequenceNum, readAt: outcome.startedAt)
+        var total = PumpDeliveryTotal(pumpSerial: serial.rawValue, startingAfter: sequenceNum, readAt: outcome.startedAt)
+        total.readPumpTimeSec = Self.pumpTime(at: outcome)
+        state.deliveryOdometer = total
     }
 }
