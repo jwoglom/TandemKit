@@ -11,7 +11,6 @@
 		00D177108F7CABC4EA4EE022 /* StartDexcomG6SensorSessionResponseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F40696C7DFB55A1950D19BCB /* StartDexcomG6SensorSessionResponseTests.swift */; };
 		00E32729E72FD0DA9375E716 /* DoseOracle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 677DC67227D04673334D9A0D /* DoseOracle.swift */; };
 		015221AB59EECDC041DC9916 /* BasalReconciler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D0713232EC33BBEE0728D4B /* BasalReconciler.swift */; };
-		01577649FA4C5D7C97B069B2 /* ASN1 in Frameworks */ = {isa = PBXBuildFile; productRef = 458DA920A3C2C9A124564A91 /* ASN1 */; };
 		015D8CA50A8DA8EA3DDBC422 /* AntDailyStatus1HistoryLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A3BD69326FEF81E976CFC74 /* AntDailyStatus1HistoryLogTests.swift */; };
 		019C0549830B7CB43A44F8F2 /* ArmInitHistoryLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2EAE65A1B4D1546027D7554 /* ArmInitHistoryLogTests.swift */; };
 		01C32D8858F3EC62E6EDB1FD /* SetIDPSegmentResponseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 884585CA7E6DDBE0C2DA90FF /* SetIDPSegmentResponseTests.swift */; };
@@ -1199,7 +1198,6 @@
 		AD927F50B02FAB79D1A15050 /* UnknownHistoryLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EE345002EC91299008A07F6 /* UnknownHistoryLog.swift */; };
 		AD93240725C1D25D3F925A8E /* TandemFeatureFlags.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8175621D35BEE300BB899038 /* TandemFeatureFlags.swift */; };
 		ADA3921C34E33B9D0160B3A9 /* TandemDoseProgressReporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EF00DD92F0AAFB600776DCD /* TandemDoseProgressReporter.swift */; };
-		AE18A253EEFCF1DBBFD7CCED /* SwiftECC in Frameworks */ = {isa = PBXBuildFile; productRef = F1483163A80DCE19FDBA27AC /* SwiftECC */; };
 		AE382D9B104462E44DED1496 /* ExtendedBolusStatusV2.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD00000000000000000016A1 /* ExtendedBolusStatusV2.swift */; };
 		AEA02BB0964723A3A6D8A3E8 /* LastBG.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EE344B32EC91299008A07F6 /* LastBG.swift */; };
 		AED91B8587B3ED180AE0766C /* DataLogCorruptionHistoryLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3EE344E72EC91299008A07F6 /* DataLogCorruptionHistoryLog.swift */; };
@@ -1232,7 +1230,6 @@
 		B60BCEAD719031C4135A769B /* SetBgReminder.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD0000000000000000000BA1 /* SetBgReminder.swift */; };
 		B68F52EB9767BE0B7F3E4E9A /* BolusPermissionReleaseRequestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F847A5B547025FC3EBCFCD30 /* BolusPermissionReleaseRequestTests.swift */; };
 		B6EFABABDFDE14A6A04C8B36 /* VersionInfoHistoryLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = AFCF003CBA2085EB6CC3A01D /* VersionInfoHistoryLog.swift */; };
-		B787009FFBBD187E7E51245B /* BigInt in Frameworks */ = {isa = PBXBuildFile; productRef = 6C91AC75AA09900EC7DF7213 /* BigInt */; };
 		B7A47720EB7A25D7C163C15D /* ReminderStatusRequestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9773F63EF8FBFACD7B268D44 /* ReminderStatusRequestTests.swift */; };
 		B7C5686CED54682723A6FF96 /* DisconnectPumpResponseTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A32DAB8D37E2B169FC5DB908 /* DisconnectPumpResponseTests.swift */; };
 		B82AE32A82F16393BABD5C2C /* IobSnapshotPostBolusHistoryLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1232D2A777C0CFF337C6BC3 /* IobSnapshotPostBolusHistoryLog.swift */; };
@@ -1322,7 +1319,6 @@
 		C9E57E00D5A88998F8F407F6 /* TandemKitSetupCompleteViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5112174A8DEA4C8884450F1A /* TandemKitSetupCompleteViewModel.swift */; };
 		CA8DC453FBD56914ABB7FF70 /* TandemKitQuickBolusSettingsViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2C448A83B36954B0D9B62DA0 /* TandemKitQuickBolusSettingsViewModelTests.swift */; };
 		CA90F7805F7DC07EE11B3348 /* CgmStopSessionFsl3HistoryLogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B64721D643838372363BAA10 /* CgmStopSessionFsl3HistoryLogTests.swift */; };
-		CAAF37E7870BD8B6391A3D84 /* Digest in Frameworks */ = {isa = PBXBuildFile; productRef = 22B8ED5600C00AE6E772E529 /* Digest */; };
 		CAEF9B10AF9907495D9A38A6 /* MobiAppGraphicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE7860B2705A857C3621EE1C /* MobiAppGraphicTests.swift */; };
 		CAF82179F211D5D418AD7C6B /* SetTempRateRequestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6ECA98BBA238804DA86FED3 /* SetTempRateRequestTests.swift */; };
 		CB1B79E528E69C58C3D56C36 /* RecalledPumpSerialsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D39FCFC9E9788C747E7E939 /* RecalledPumpSerialsTests.swift */; };
@@ -2783,11 +2779,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				CAAF37E7870BD8B6391A3D84 /* Digest in Frameworks */,
 				E62EE0845AD3163762BCFFA7 /* LoopKit.framework in Frameworks */,
-				AE18A253EEFCF1DBBFD7CCED /* SwiftECC in Frameworks */,
-				B787009FFBBD187E7E51245B /* BigInt in Frameworks */,
-				01577649FA4C5D7C97B069B2 /* ASN1 in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -4502,12 +4494,6 @@
 			dependencies = (
 			);
 			name = "TandemKit-watchOS";
-			packageProductDependencies = (
-				22B8ED5600C00AE6E772E529 /* Digest */,
-				F1483163A80DCE19FDBA27AC /* SwiftECC */,
-				6C91AC75AA09900EC7DF7213 /* BigInt */,
-				458DA920A3C2C9A124564A91 /* ASN1 */,
-			);
 			productName = TandemKit;
 			productReference = 9D10B8810E521AD57E43BA42 /* TandemKit.framework */;
 			productType = "com.apple.product-type.framework";
@@ -6951,11 +6937,6 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		22B8ED5600C00AE6E772E529 /* Digest */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 1A55E0EC2EC9436D006E651D /* XCRemoteSwiftPackageReference "Digest" */;
-			productName = Digest;
-		};
 		3EB808A42FBCDE230075D19E /* SwiftECC */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 1A55E0E92EC941A0006E651D /* XCRemoteSwiftPackageReference "SwiftECC" */;
@@ -6976,11 +6957,6 @@
 			package = 1A55E0EB2EC94334006E651D /* XCRemoteSwiftPackageReference "ASN1" */;
 			productName = ASN1;
 		};
-		458DA920A3C2C9A124564A91 /* ASN1 */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 1A55E0EB2EC94334006E651D /* XCRemoteSwiftPackageReference "ASN1" */;
-			productName = ASN1;
-		};
 		48B508800D06245256928DD4 /* BigInt */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 1A55E0EA2EC9430F006E651D /* XCRemoteSwiftPackageReference "BigInt" */;
@@ -6991,22 +6967,12 @@
 			package = 1A55E0E92EC941A0006E651D /* XCRemoteSwiftPackageReference "SwiftECC" */;
 			productName = SwiftECC;
 		};
-		6C91AC75AA09900EC7DF7213 /* BigInt */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 1A55E0EA2EC9430F006E651D /* XCRemoteSwiftPackageReference "BigInt" */;
-			productName = BigInt;
-		};
 		B07CC0449278478BCE5A4ED9 /* BigInt */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 1A55E0EA2EC9430F006E651D /* XCRemoteSwiftPackageReference "BigInt" */;
 			productName = BigInt;
 		};
 		D5E396C52FA68DB446436159 /* SwiftECC */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 1A55E0E92EC941A0006E651D /* XCRemoteSwiftPackageReference "SwiftECC" */;
-			productName = SwiftECC;
-		};
-		F1483163A80DCE19FDBA27AC /* SwiftECC */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 1A55E0E92EC941A0006E651D /* XCRemoteSwiftPackageReference "SwiftECC" */;
 			productName = SwiftECC;

@@ -41,8 +41,7 @@ import Foundation
 
 // Tests/TandemKitIntegrationTests needs a running faketandem and the TANDEMKIT_VIRTUAL_PUMP flag,
 // without which it refuses to compile, so it is declared only when scripts/integration-test.sh (or
-// CI's virtual pump build) asks for it with TANDEMKIT_INTEGRATION_TESTS=1. Its fresh JPAKE pairing
-// test is still compiled out here, behind canImport(SwiftECC); everything else runs as on macOS.
+// CI's virtual pump build) asks for it with TANDEMKIT_INTEGRATION_TESTS=1.
 let linuxIntegrationTests: [Target] = ProcessInfo.processInfo.environment["TANDEMKIT_INTEGRATION_TESTS"] == "1"
     ? [
         .testTarget(

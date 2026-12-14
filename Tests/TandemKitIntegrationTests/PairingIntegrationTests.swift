@@ -52,7 +52,7 @@ final class PairingIntegrationTests: FaketandemIntegrationTestCase {
         )
     }
 
-    /// testPairingWithTheWrongCodeIsRefused's dropped link, where Linux can run it: a first pairing needs SwiftECC.
+    /// testPairingWithTheWrongCodeIsRefused's dropped link, on the quick reconnect.
     func testARePairingCutOffAtKeyConfirmationFailsAsAnUnansweredRound() throws {
         let driver = makeDriver()
         let scan = try harness.discover(driver)
@@ -66,8 +66,6 @@ final class PairingIntegrationTests: FaketandemIntegrationTestCase {
         }
     }
 
-    // Rounds 1-2 are EC-JPAKE, which is a trapping stub where SwiftECC does not build (Linux).
-    #if canImport(SwiftECC)
     func testFreshJpakePairingAuthenticatesBothSides() throws {
         let driver = makeDriver()
         let scan = try harness.discover(driver)
@@ -142,8 +140,6 @@ final class PairingIntegrationTests: FaketandemIntegrationTestCase {
             "a refused code must not be retried on its own"
         )
     }
-
-    #endif
 
     /// The post-pairing state staged directly (the same key on both sides), then a connect that
     /// authenticates through rounds 3/4 only. Every other flow test starts this way.

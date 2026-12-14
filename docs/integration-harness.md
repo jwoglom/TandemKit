@@ -35,9 +35,8 @@ On Linux the same script runs the suite under `swift test` instead, built with
 simulator. Filter with `--filter`, e.g. `scripts/integration-test.sh test --filter
 TandemKitIntegrationTests.BolusIntegrationTests`. Differences from macOS:
 
-- Fresh JPAKE pairing (`PairingIntegrationTests`) is still compiled out behind `canImport(SwiftECC)`,
-  from when the JPAKE provider was a trapping stub here; it now runs on `NativeP256`. The rest pair
-  with a seeded long-term key as on macOS.
+- Fresh JPAKE pairing (`PairingIntegrationTests`) runs on `NativeP256` here and on SwiftECC on macOS.
+  The rest pair with a seeded long-term key on both.
 - swift-corelibs-xctest has no `XCTExpectFailure` or `XCTAttachment`.
   `LinuxExpectedFailure.swift` supplies a strict `XCTExpectFailure`, and each test's request log
   is written to `LOG_DIR/request-logs/` instead of being attached. The stand-in carries on past an
@@ -60,7 +59,7 @@ The script's header lists the environment variables it reads.
 
 CI runs it from `.github/workflows/macos.yml` (the `integration` job, only the classes
 `MACOS_SUITES` names: those that need Apple's frameworks, such as `PairingIntegrationTests`, whose
-fresh JPAKE pairing needs SwiftECC) and from `.github/workflows/linux.yml` (every class, in shards: a
+fresh JPAKE pairing runs on SwiftECC only there) and from `.github/workflows/linux.yml` (every class, in shards: a
 new class runs in the `integration` shard unless `FAULT_SUITES`, `COMMAND_SUITES`, `HISTORY_SUITES`,
 `SETUP_HISTORY_SUITES` or `TIME_CHANGE_SUITES` names it). A class that tests something only Apple's frameworks show goes on the
 macOS list. Both fail if any integration test skips, because a skip means the emulator's addresses

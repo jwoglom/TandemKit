@@ -53,8 +53,8 @@ architecture, not restored from git history.
 pump manager on a watch. Every file under `Sources/TandemCore` and `Sources/TandemKit` is a member
 (`check_xcodeproj_source_membership.rb`), so what only iOS has goes under `#if os(iOS)`: `canImport(UIKit)` and
 `canImport(SwiftUI)` are true on watchOS. The `watchos` job in `.github/workflows/macos.yml` builds it against
-`LoopKit-watchOS`, for the simulator and for arm64 watches. It does not build for `arm64_32`: BigInt, under SwiftECC's
-pairing math, does not compile where `Int` is 32 bits.
+`LoopKit-watchOS`, for the simulator and for arm64 and `arm64_32` watches. The target links none of SwiftECC,
+BigInt, ASN1 or Digest: BigInt does not compile where `Int` is 32 bits, so a package added to it has to.
 
 ### Harmonize lint rules
 Run `swift test --package-path HarmonizeRules` (`--filter` with a rule's name for one rule); the
@@ -68,8 +68,8 @@ Linux builds compile against the fakes in `LinuxShims/`, which can drift from th
 `EcJpakeSession` is generic over a `JpakeCurve`, and the `EcJpake` typealias picks one: `SwiftECCJpakeCurve`
 on iOS and macOS, `NativeJpakeCurve` wherever SwiftECC is not used. That is Linux, where SwiftECC and BigInt
 do not build, and watchOS, where BigInt does not compile for `arm64_32`: `NativeP256` works in 64-bit limbs
-and does not depend on the width of `Int`. So JPAKE and its unit tests run on Linux; the fresh pairing
-integration test is still compiled out there, behind `canImport(SwiftECC)`.
+and does not depend on the width of `Int`. So JPAKE, its unit tests and the fresh pairing integration tests
+run on Linux, and macOS is the only place the SwiftECC path is tested.
 
 The two curves must write the same bytes for the same random bytes. `NativeP256Vectors`, printed by
 `scripts/jpake-reference-vectors.py`, holds each to a Python reference, and `JpakeCurveAgreementTests`

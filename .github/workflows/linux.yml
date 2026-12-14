@@ -3,8 +3,7 @@ name: Linux
 # The Linux slice of the package: Sources/TandemCore and Sources/TandemKit compiled as one module
 # against LinuxShims/ (see Package.swift), which is the only build Claude Code web sessions have.
 # This catches a change that breaks the shims, and runs the tests Package.swift declares for Linux.
-# JPAKE runs on NativeP256 here, SwiftECC not building on Linux; the fresh pairing integration test
-# is still compiled out behind canImport(SwiftECC).
+# JPAKE runs on NativeP256 here, SwiftECC not building on Linux, so fresh pairing is tested here too.
 #
 # plain and virtual-pump build side by side: the flag changes every module's compilation
 # conditions, so they share nothing but the toolchain. The faketandem job builds the emulator

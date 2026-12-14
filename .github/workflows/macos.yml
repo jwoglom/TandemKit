@@ -229,9 +229,9 @@ jobs:
       - name: Build LoopKit and TandemKit for watchOS
         run: |
           set -o pipefail
-          # A watch is built for arm64 alone: BigInt, which SwiftECC's pairing math runs on, does not compile where
-          # Int is 32 bits (arm64_32).
-          for target in "generic/platform=watchOS Simulator|" "generic/platform=watchOS|ARCHS=arm64"; do
+          # arm64_32 on its own: Int is 32 bits there, and the watch target links no BigInt, which does not compile for it.
+          for target in "generic/platform=watchOS Simulator|" "generic/platform=watchOS|ARCHS=arm64" \
+            "generic/platform=watchOS|ARCHS=arm64_32"; do
             destination="${target%%|*}"
             archs="${target#*|}"
             for build in "LoopKit/LoopKit.xcodeproj LoopKit-watchOS" "TandemKit/TandemKit.xcodeproj TandemKit-watchOS"; do
@@ -265,8 +265,8 @@ jobs:
     # A warm run takes ~5 minutes; with every class, ~25.
     timeout-minutes: ${{ inputs.all_integration_tests && 45 || 20 }}
     env:
-      # Linux runs every class (linux.yml). These need macOS: fresh JPAKE pairing needs SwiftECC, and
-      # the rest are one pass through the plainest flows on the real LoopKit and Apple's Foundation.
+      # Linux runs every class (linux.yml). These need macOS: fresh JPAKE pairing runs on SwiftECC only here,
+      # and the rest are one pass through the plainest flows on the real LoopKit and Apple's Foundation.
       MACOS_SUITES: >-
         PairingIntegrationTests ScanIntegrationTests TransportIntegrationTests MTUIntegrationTests
         OnboardingIntegrationTests SyncIntegrationTests BolusIntegrationTests ConformanceSmokeTests

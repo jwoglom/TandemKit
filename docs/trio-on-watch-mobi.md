@@ -129,9 +129,11 @@ BigInt does not compile where `Int` is 32 bits, so the JPAKE curve math moves of
   fixed-width limbs, which reads no `Int` width, is what watchOS and Linux use.
 - macOS tests run both backends on the same inputs and compare bytes; Linux runs the native one against known
   answers, swift-crypto, and a two-party exchange, natively and on 32-bit WebAssembly (`scripts/jpake-32bit-check.sh`).
-- `TandemKit-watchOS` drops SwiftECC and BigInt, and the `watchos` job builds `arm64_32` again.
+- `TandemKit-watchOS` drops SwiftECC, BigInt and the two packages that came with them, and the `watchos` job builds
+  `arm64_32` again, on its own.
 - The UInt32-to-`Int` conversions in TandemCore and the driver are audited, and fixed where a value past `Int32.max`
   is possible.
+- With the stub gone, fresh JPAKE pairing runs on Linux against faketandem, which it never had.
 
 ### What is built
 
@@ -165,6 +167,11 @@ All against faketandem or a stub; no pump.
 | Linux unit tests, all of them, with the loan API and the integer audit | pass (2623 tests). An earlier run's two failures were real and were read as expected ones: the state's description and its equality tests did not cover the new fields. The macOS unit job (run 49185742558) failed on the same two; fixed |
 | Harmonize rules | pass (16), after `bolusUnderWay` joined the state's `==` |
 | `DeviceHandoffIntegrationTests` on Linux, eight scenarios | pass. The first run of the two delivered-total scenarios **failed and found a bug in the kit**: a watch that has just paired holds everything in the pump under its pairing floor, its history pass reads nothing, and the count never started, so the loan's first read of the total failed. The count now starts at such a floor |
+| `NativeP256Tests` on Linux: known answers from a Python reference (which agrees with OpenSSL), four whole JPAKE transcripts, and 64 seeded public keys and shared secrets against swift-crypto | pass. A one-line carry mutant fails 30 assertions; the random cross-checks alone missed it, the limb-edge vectors caught it |
+| `scripts/jpake-32bit-check.sh`: the same known answers and a two-party exchange on wasm32 | pass, printing `Int is 4 bytes` |
+| SwiftECC against the native curve, byte for byte, on Linux with SwiftECC and BigInt patched to build | pass, on a scratch copy; `JpakeCurveAgreementTests` runs it wherever SwiftECC builds |
+| `PairingIntegrationTests` on Linux: fresh JPAKE pairing on the native curve against faketandem, right and wrong code | pass (6 tests) |
+| The Linux configuration compiled for 32-bit ARM (armv7) after the integer audit | compiles; not run |
 
 ## How Trio on Watch works
 
@@ -226,15 +233,19 @@ TandemKit issues no LoopKit alerts, which is stale now (see "LoopKit alerts" in 
   - Fix: exclude it on watchOS.
 - **`TandemCore/Common/Extensions/String.swift`.** It anchors localization on `TandemKitHUDProvider`, a UI class, under
   `canImport(SwiftUI)`. It needs a non-UI anchor.
-- **Dependencies.** SwiftECC and BigInt build for the watchOS simulator. BigInt does not compile for `arm64_32`
-  (found by the prototype's `watchos` job): its factorial table holds `Int` literals past 32 bits, and nothing says
-  the rest of it is right where `Int` is 32 bits once that compiles. Pairing runs on the watch at every hand-off, so
-  a watch on `arm64_32` (to verify: the models before Series 9 and Ultra 2) cannot take the pump until the JPAKE
-  curve math runs on something else there, or BigInt is fixed and its arithmetic tested on that architecture. A Watch
-  app that links `TandemKit-watchOS` does not build for those watches either.
-- **`arm64_32` audit.** Not started: the build stops at BigInt first. UInt32 values are converted to `Int` (`CreateIDP.swift:33`, `SetMaxBasalLimit.swift:20`, and
-  the other 270-odd `readUint32` call sites, which have not been checked). The watch branch's own rule V3-3 asks for
-  fixed-width integers on the watch path.
+- **Dependencies.** BigInt does not compile for `arm64_32` (found by the prototype's `watchos` job): its factorial
+  table holds `Int` literals past 32 bits. `TandemKit-watchOS` therefore links none of SwiftECC, BigInt, ASN1 or
+  Digest, and JPAKE runs there on `NativeP256`, P-256 on 64-bit limbs, which the same handshake code
+  (`EcJpakeSession`) uses through `NativeJpakeCurve`. iOS and macOS stay on SwiftECC. The native math is held to a
+  Python reference and swift-crypto on Linux, to SwiftECC byte for byte where SwiftECC builds, and to the same known
+  answers where `Int` is 32 bits (`scripts/jpake-32bit-check.sh`, on wasm32). It is not constant-time, as its header
+  says, and neither is BigInt.
+- **`arm64_32` audit.** Done for `Sources/TandemCore` and `Sources/TandemKit`, 599 `Int(` conversions read. No site
+  trapped on in-range pump data; what could trap needed a pump field at or past 2^31 (a lost clock, a garbage id,
+  rate or percent). Pump-time arithmetic is now in `Int64`, `milliunits(_:)` returns `Int64`, enum lookups from a
+  `UInt32` field go through `init?(pumpField:)`, and the remaining narrowings are `Int(exactly:)` with the nil
+  handled (a backfill range too long to count is refused, not clamped). The rule is in AGENTS.md under "Integer
+  width". The Linux configuration compiles for 32-bit ARM (armv7); nothing has been run on a 32-bit watch.
 
 ### B. Pairing on the watch at every hand-off (large; changes the hand-off itself)
 
