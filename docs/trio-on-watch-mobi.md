@@ -5,8 +5,8 @@ Contributor-facing. Nothing here has run on a pump, and none of it is for use on
 
 Sources read: dnzxy/Trio `feat/trio-on-watch` @ `ffa2351` (its `docs/trio-on-watch/`, `Trio Watch App Extension/Loan/`,
 `Trio/Sources/Services/WatchManager/`), dnzxy/MedtrumKit `feat/trio-on-watch` @ `4688245`, dnzxy/LoopKit
-`feat/trio-on-watch` (LoopKit#687), this repo at `3c683f1`, and jwoglom-osaid/Trio `dev` (the Trio fork that embeds
-TandemKit).
+`feat/trio-on-watch` (LoopKit#687), this repo at `3c683f1`, and a Trio `dev` that embeds TandemKit. The Trio work is
+on jwoglom/Trio `cc/epic-wozniak-1ze4c9`, built on its `dev`, which is nightscout/Trio's.
 
 Hardware facts, from the maintainer (2026-12-11): a Mobi does not accept a second device with an existing pairing key,
 and it does not accept two devices connected at once. Every move of the pump between phone and watch is a full
@@ -40,7 +40,7 @@ another controller"):
 **faketandem**: `POST /api/state/pairing/replace` stands in for another controller pairing: it drops the link and
 replaces the key, so the app's next handshake fails as it would at a pump someone else paired.
 
-**Trio** (jwoglom-osaid/Trio): `feat/trio-on-watch` merged into the Trio that carries TandemKit (step 0), plus a
+**Trio** (jwoglom/Trio): `feat/trio-on-watch` merged into `dev`, which carries TandemKit (step 0), plus a
 debug-only "Tandem pump" page in the Watch app. The watch asks the phone for the export, which the phone gives only
 once it has handed the pump off; the user enters the pump's code on the watch; the watch pairs, holds the link and
 shows the reservoir, battery and last read; "Give pump back" releases it. **The watch sends the pump no insulin
@@ -146,8 +146,8 @@ BigInt does not compile where `Int` is 32 bits, so the JPAKE curve math moves of
 is refused until the bolus this controller started has ended; on demand, the link is up only while there is something
 to send. The total is counted only once `deviceHandoff` has been on, or in a manager built from an export.
 
-**Trio** (`cc/epic-wozniak-1ze4c9`, built with `TRIO_ON_WATCH = YES` in the fork's `ConfigOverride.xcconfig`, which is
-not for a branch that ships):
+**Trio** (`cc/epic-wozniak-1ze4c9`, whose `Config.xcconfig` sets `TRIO_ON_WATCH = YES`, which is not for a branch that
+ships: `dev` leaves it off and does not track `ConfigOverride.xcconfig`):
 - Watch: `TandemPumpManager` is a `LoanPump`, built from the grant's export and restored from the loan record,
   connecting on demand. The loan's status page asks for the pairing and opens the number pad; no cycle runs until the
   kit holds the pump. The prototype's own page, its model and its phone query are gone.
@@ -227,8 +227,8 @@ tests), five follow-up fixes, and Trio-side branches on `pluginIdentifier` in ro
 
 ## Step 0: TandemKit is not in that Trio tree
 
-dnzxy's branch tracks nightscout/Trio `dev`, which has no TandemKit submodule. TandemKit is wired in on
-jwoglom-osaid/Trio `dev`:
+dnzxy's branch left nightscout/Trio `dev` before TandemKit was merged there, so it has no TandemKit submodule.
+`dev` wires TandemKit in:
 - the submodule;
 - `DeviceCatalog` (the "Tandem Mobi (Beta)" entry);
 - `DeviceDataManager` (reservoir);
