@@ -3,7 +3,8 @@ name: Linux
 # The Linux slice of the package: Sources/TandemCore and Sources/TandemKit compiled as one module
 # against LinuxShims/ (see Package.swift), which is the only build Claude Code web sessions have.
 # This catches a change that breaks the shims, and runs the tests Package.swift declares for Linux.
-# JPAKE is a trapping stub here, so its tests compile out, fresh pairing among them.
+# JPAKE runs on NativeP256 here, SwiftECC not building on Linux; the fresh pairing integration test
+# is still compiled out behind canImport(SwiftECC).
 #
 # plain and virtual-pump build side by side: the flag changes every module's compilation
 # conditions, so they share nothing but the toolchain. The faketandem job builds the emulator
@@ -227,6 +228,49 @@ jobs:
           name: linux-virtual-pump-test-logs
           path: swift-test-virtual-pump.log
 
+  # NativeP256 where Int is 32 bits, as on a watch built for arm64_32: JpakeMathCheck built for wasm32
+  # and run under wasmtime. plain runs the same checks where Int is 64 bits.
+  jpake-32bit:
+    name: JPAKE math with a 32-bit Int
+    needs: plan
+    if: needs.plan.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    container: swift:6.1.2-noble
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout TandemKit
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      # curl for the downloads, unzip for the SDK's bundle and xz for wasmtime's; the swift image has no curl.
+      - name: Install curl, unzip and xz
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends ca-certificates curl unzip xz-utils > /dev/null
+
+      # The script pins both downloads, so its hash names what is cached.
+      - name: Cache the WASI SDK and wasmtime
+        uses: actions/cache@v6
+        with:
+          path: |
+            .cache/jpake-32bit-check/swift-sdks
+            .cache/jpake-32bit-check/wasmtime-*
+          key: jpake-32bit-check-${{ hashFiles('scripts/jpake-32bit-check.sh') }}
+
+      - name: Run JpakeMathCheck on wasm32
+        run: scripts/jpake-32bit-check.sh 2>&1 | tee jpake-32bit-check.log
+
+      - name: Upload the log (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux-jpake-32bit-log
+          path: jpake-32bit-check.log
+
   # In the same image as the integration jobs, so the binary links against the libc they run.
   faketandem:
     name: faketandem build
@@ -405,7 +449,7 @@ jobs:
 
   passed:
     name: passed
-    needs: [plan, plain, harmonize, virtual-pump, faketandem, integration]
+    needs: [plan, plain, harmonize, jpake-32bit, virtual-pump, faketandem, integration]
     if: success() && needs.plan.outputs.run == 'true' && needs.plan.outputs.marker != ''
     runs-on: ubuntu-latest
     timeout-minutes: 5
