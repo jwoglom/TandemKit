@@ -34,6 +34,24 @@ final class CreateIDPRequestTests: XCTestCase {
         XCTAssertEqual(parsed.profileCarbEntry, expected.profileCarbEntry)
     }
 
+    func testACargoCarbRatioPastInt32MaxIsReadWhole() {
+        var cargo = CreateIDPRequest(
+            profileName: "p",
+            firstSegmentProfileCarbRatio: 3000,
+            firstSegmentProfileBasalRate: 1000,
+            firstSegmentProfileTargetBG: 100,
+            firstSegmentProfileISF: 2,
+            profileInsulinDuration: 300,
+            profileCarbEntry: 1
+        ).cargo
+        cargo.replaceSubrange(17 ..< 21, with: [0xFF, 0xFF, 0xFF, 0xFF])
+
+        let parsed = CreateIDPRequest(cargo: cargo)
+
+        XCTAssertEqual(parsed.firstSegmentProfileCarbRatio, 4_294_967_295)
+        XCTAssertEqual(parsed.firstSegmentProfileBasalRate, 1000)
+    }
+
     func testCreateIDPRequest_duplicate1() {
         MessageTester.initPumpState("", 0)
         let expected = CreateIDPRequest(profileName: "dup", sourceIdpId: 1)

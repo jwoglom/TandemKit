@@ -18,6 +18,10 @@ final class AlertActivatedHistoryLogTests: XCTestCase {
         XCTAssertEqual(AlertStatusResponse.AlertResponseType.CONTROL_IQ_LOW, parsedRes.alertResponseType)
     }
 
+    func testAnAlertIdPastInt32MaxIsNoKnownAlert() {
+        XCTAssertNil(AlertActivatedHistoryLog(alertId: .max, faultLocatorData: 0, param1: 0, param2: 0).alertResponseType)
+    }
+
     func testAlertActivatedHistoryLog2() {
         // long alertId, long faultLocatorData, long param1, float param2
         let expected = AlertActivatedHistoryLog(

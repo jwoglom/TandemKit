@@ -467,6 +467,18 @@ final class SetTempRateRequestTests: XCTestCase {
         XCTAssertEqual(72 * 60, parsed.minutes)
     }
 
+    func testACargoDurationAtTheFieldsMaximumIsItsWholeMinutes() {
+        XCTAssertEqual(SetTempRateRequest(cargo: Data([0xFF, 0xFF, 0xFF, 0xFF, 0x5F, 0x00])).minutes, 71582)
+    }
+
+    func testADurationOfMoreMillisecondsThanInt32HoldsIsEncodedWhole() {
+        // 40,000 minutes is 2,400,000,000 ms.
+        let request = SetTempRateRequest(minutes: 40000, percent: 95)
+
+        MessageTester.assertHexEquals(Data([0x00, 0x18, 0x0D, 0x8F, 0x5F, 0x00]), request.cargo)
+        XCTAssertEqual(SetTempRateRequest(cargo: request.cargo).minutes, 40000)
+    }
+
     func testSetTempRateRequest_95pct_15min() {
         MessageTester.initPumpState("IGNORE_HMAC_SIGNATURE_EXCEPTION", 1_906_112)
         let expected = SetTempRateRequest(minutes: 15, percent: 95)

@@ -13,11 +13,11 @@ public class SetMaxBasalLimitRequest: PumpRequest {
     )
 
     public var cargo: Data
-    public var maxHourlyBasalMilliunits: Int
+    public var maxHourlyBasalMilliunits: UInt32
 
     public required init(cargo: Data) {
         self.cargo = cargo
-        maxHourlyBasalMilliunits = Int(Bytes.readUint32(cargo, 0))
+        maxHourlyBasalMilliunits = Bytes.readUint32(cargo, 0)
     }
 
     public static let minBasalLimitMilliunits = 1000
@@ -30,7 +30,7 @@ public class SetMaxBasalLimitRequest: PumpRequest {
             )
         }
         cargo = Bytes.toUint32(UInt32(maxHourlyBasalMilliunits))
-        self.maxHourlyBasalMilliunits = maxHourlyBasalMilliunits
+        self.maxHourlyBasalMilliunits = UInt32(maxHourlyBasalMilliunits)
     }
 
     public var description: String {

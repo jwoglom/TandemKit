@@ -74,7 +74,7 @@ public class AlertActivatedHistoryLog: HistoryLog {
     }
 
     public var alertResponseType: AlertStatusResponse.AlertResponseType? {
-        AlertStatusResponse.AlertResponseType(rawValue: Int(alertId))
+        AlertStatusResponse.AlertResponseType(pumpField: alertId)
     }
 
     override public var description: String {

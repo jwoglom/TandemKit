@@ -6,7 +6,7 @@ public class CgmAlertClearedHistoryLog: HistoryLog {
     public let alertId: UInt32
 
     public var alert: CGMAlertStatusResponse.CGMAlert? {
-        CGMAlertStatusResponse.CGMAlert(rawValue: Int(alertId))
+        CGMAlertStatusResponse.CGMAlert(pumpField: alertId)
     }
 
     public required init(cargo: Data) {

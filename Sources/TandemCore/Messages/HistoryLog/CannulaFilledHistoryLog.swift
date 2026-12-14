@@ -55,7 +55,7 @@ public class CannulaFilledHistoryLog: HistoryLog {
     }
 
     public var completionStatus: CompletionStatus? {
-        CompletionStatus(rawValue: Int(completionStatusRaw))
+        CompletionStatus(pumpField: completionStatusRaw)
     }
 
     override public var description: String {

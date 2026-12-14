@@ -90,12 +90,12 @@ public class AamAnnunciationHistoryLog: HistoryLog {
 
     public var alertResponseType: AlertStatusResponse.AlertResponseType? {
         guard category == .alert else { return nil }
-        return AlertStatusResponse.AlertResponseType(rawValue: Int(notificationId))
+        return AlertStatusResponse.AlertResponseType(pumpField: notificationId)
     }
 
     public var alarmResponseType: AlarmStatusResponse.AlarmResponseType? {
         guard category == .alarm else { return nil }
-        return AlarmStatusResponse.AlarmResponseType(rawValue: Int(notificationId))
+        return AlarmStatusResponse.AlarmResponseType(pumpField: notificationId)
     }
 
     override public var description: String {

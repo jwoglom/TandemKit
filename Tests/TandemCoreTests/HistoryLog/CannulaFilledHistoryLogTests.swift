@@ -17,6 +17,11 @@ final class CannulaFilledHistoryLogTests: XCTestCase {
         XCTAssertEqual(.defaultTubed, parsedRes.infusionSetType)
     }
 
+    func testACompletionStatusPastInt32MaxIsNoKnownStatus() {
+        XCTAssertNil(CannulaFilledHistoryLog(pumpTimeSec: 1, sequenceNum: 1, primeSize: 0.3, completionStatus: .max).completionStatus)
+        XCTAssertNil(CannulaFilledHistoryLog(pumpTimeSec: 1, sequenceNum: 1, primeSize: 0.3, completionStatus: 2_147_483_648).completionStatus)
+    }
+
     func testCannulaFilledHistoryLog2() {
         let expected = CannulaFilledHistoryLog(
             // pumpTimeSec, sequenceNum, primeSize, completionStatus

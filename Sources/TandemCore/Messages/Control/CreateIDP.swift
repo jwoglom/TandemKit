@@ -16,7 +16,7 @@ public class CreateIDPRequest: PumpRequest {
 
     public var cargo: Data
     public var profileName: String // 17 bytes at offset 0-16 (null-padded)
-    public var firstSegmentProfileCarbRatio: Int // uint32 at offset 17-20 (milligrams per unit)
+    public var firstSegmentProfileCarbRatio: UInt32 // offset 17-20 (milligrams per unit)
     public var firstSegmentProfileStartTime: Int // uint16 at offset 21-22 (minutes since start of day)
     public var firstSegmentProfileBasalRate: Int // uint16 at offset 23-24
     public var firstSegmentProfileTargetBG: Int // uint16 at offset 25-26
@@ -30,7 +30,7 @@ public class CreateIDPRequest: PumpRequest {
     public required init(cargo: Data) {
         self.cargo = cargo
         profileName = Bytes.readString(cargo, 0, 16)
-        firstSegmentProfileCarbRatio = Int(Bytes.readUint32(cargo, 17)) // uint32 at offset 17-20
+        firstSegmentProfileCarbRatio = Bytes.readUint32(cargo, 17)
         firstSegmentProfileStartTime = Bytes.readShort(cargo, 21) // uint16 at offset 21-22
         firstSegmentProfileBasalRate = Bytes.readShort(cargo, 23)
         firstSegmentProfileTargetBG = Bytes.readShort(cargo, 25)
@@ -68,7 +68,7 @@ public class CreateIDPRequest: PumpRequest {
             sourceIdpId: -1
         )
         self.profileName = profileName
-        self.firstSegmentProfileCarbRatio = firstSegmentProfileCarbRatio
+        self.firstSegmentProfileCarbRatio = UInt32(firstSegmentProfileCarbRatio)
         firstSegmentProfileStartTime = 0
         self.firstSegmentProfileBasalRate = firstSegmentProfileBasalRate
         self.firstSegmentProfileTargetBG = firstSegmentProfileTargetBG

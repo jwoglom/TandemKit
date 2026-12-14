@@ -156,11 +156,11 @@ public extension NotificationItem {
     var alertSlug: String {
         switch type {
         case .alert:
-            return AlertStatusResponse.AlertResponseType(rawValue: Int(notificationId))?.alertSlug ?? "other"
+            return AlertStatusResponse.AlertResponseType(pumpField: notificationId)?.alertSlug ?? "other"
         case .alarm:
-            return AlarmStatusResponse.AlarmResponseType(rawValue: Int(notificationId))?.alertSlug ?? "other"
+            return AlarmStatusResponse.AlarmResponseType(pumpField: notificationId)?.alertSlug ?? "other"
         case .cgmAlert:
-            return CGMAlertStatusResponse.CGMAlert(rawValue: Int(notificationId))?.alertSlug ?? "other"
+            return CGMAlertStatusResponse.CGMAlert(pumpField: notificationId)?.alertSlug ?? "other"
         case .reminder, .malfunction:
             return "other"
         }

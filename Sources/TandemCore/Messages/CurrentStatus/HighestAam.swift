@@ -87,8 +87,9 @@ public class HighestAamResponse: Message, NotificationMessage, NotificationEnum 
     }
 
     private func matchesKnownIds(_ otherMessages: [NotificationMessage]) -> Bool {
+        guard let id = Int(exactly: aamId) else { return false }
         for message in otherMessages {
-            if message.notificationIds.contains(Int(aamId)) {
+            if message.notificationIds.contains(id) {
                 return true
             }
         }
@@ -100,10 +101,11 @@ public class HighestAamResponse: Message, NotificationMessage, NotificationEnum 
     }
 
     public var notificationIds: Set<Int> {
-        hasMalfunction() ? [Int(aamId)] : []
+        hasMalfunction() ? [id] : []
     }
 
-    public var id: Int { Int(aamId) }
+    /// Where `Int` is 32 bits an `aamId` past `Int32.max` reads negative, and still as no other id.
+    public var id: Int { Int(truncatingIfNeeded: aamId) }
 
     public var notificationDescription: String? { errorString }
 
@@ -115,11 +117,11 @@ public class HighestAamResponse: Message, NotificationMessage, NotificationEnum 
     ) -> Bool {
         if let bits = activeMalfunctionBits,
            bits.aamType == .malfunction {
-            return bits.hasActiveBit(Int(aamId))
+            return Int(exactly: aamId).map(bits.hasActiveBit) ?? false
         }
 
         if let malfStatus = malfunctionBitmaskStatusResponse {
-            return malfStatus.hasMalfunctionBit(Int(aamId))
+            return Int(exactly: aamId).map(malfStatus.hasMalfunctionBit) ?? false
         }
 
         return true

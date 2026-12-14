@@ -58,6 +58,21 @@ final class HighestAamResponseTests: XCTestCase {
         XCTAssertFalse(parsed.hasMalfunction([alarmStatus(.RESUME_PUMP_ALARM)]))
     }
 
+    func testAnIdPastInt32MaxMatchesNoAlarmAndNoActiveMalfunctionBit() {
+        let parsed = HighestAamResponse(aamId: .max, faultId: 0x2071, remaining: Data([2, 0xFF, 0xFF]))
+
+        XCTAssertEqual(parsed.aamId, 4_294_967_295)
+        XCTAssertTrue(parsed.hasMalfunction([alarmStatus(.PUMP_RESET_ALARM)]))
+        XCTAssertFalse(parsed.matchesActiveMalfunction(
+            activeMalfunctionBits: ActiveAamBitsResponse(unacknowledgedBitmask: 0, activeBitmask: .max, aamType: .malfunction),
+            malfunctionBitmaskStatusResponse: nil
+        ))
+        XCTAssertFalse(parsed.matchesActiveMalfunction(
+            activeMalfunctionBits: nil,
+            malfunctionBitmaskStatusResponse: MalfunctionBitmaskStatusResponse(bitmask: .max)
+        ))
+    }
+
     func testHighestAamResponse_parse10BytePayload() {
         let raw10 = HighestAamResponse(aamId: 12, faultId: 0x2071, remaining: Data([4, 0xFF])).cargo
         let parsed = HighestAamResponse(cargo: raw10)

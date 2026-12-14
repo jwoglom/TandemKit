@@ -180,3 +180,11 @@ public enum Bytes {
         #endif
     }
 }
+
+extension RawRepresentable where RawValue == Int {
+    /// Nil for a field no case can hold: `Int(_:)` traps on one past `Int32.max` where `Int` is 32 bits.
+    init?(pumpField: UInt32) {
+        guard let rawValue = Int(exactly: pumpField) else { return nil }
+        self.init(rawValue: rawValue)
+    }
+}

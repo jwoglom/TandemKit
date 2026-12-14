@@ -31,6 +31,11 @@ final class SetMaxBasalLimitRequestTests: XCTestCase {
         XCTAssertEqual(4200, SetMaxBasalLimitRequest(cargo: request.cargo).maxHourlyBasalMilliunits)
     }
 
+    func testACargoLimitPastInt32MaxIsReadWhole() {
+        XCTAssertEqual(SetMaxBasalLimitRequest(cargo: Data([0xFF, 0xFF, 0xFF, 0xFF])).maxHourlyBasalMilliunits, 4_294_967_295)
+        XCTAssertEqual(SetMaxBasalLimitRequest(cargo: Data([0x00, 0x00, 0x00, 0x80])).maxHourlyBasalMilliunits, 2_147_483_648)
+    }
+
     func testOutOfRangeLimitsAreRejected() {
         XCTAssertThrowsError(try SetMaxBasalLimitRequest(maxHourlyBasalMilliunits: 999))
         XCTAssertThrowsError(try SetMaxBasalLimitRequest(maxHourlyBasalMilliunits: 15001))

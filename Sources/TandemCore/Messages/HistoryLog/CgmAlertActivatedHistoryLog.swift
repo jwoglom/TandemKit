@@ -89,7 +89,7 @@ public class CgmAlertActivatedHistoryLog: HistoryLog {
     }
 
     public var alert: CGMAlertStatusResponse.CGMAlert? {
-        CGMAlertStatusResponse.CGMAlert(rawValue: Int(alertId))
+        CGMAlertStatusResponse.CGMAlert(pumpField: alertId)
     }
 
     override public var description: String {

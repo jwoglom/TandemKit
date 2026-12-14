@@ -181,7 +181,7 @@ public class PlgsPeriodicHistoryLog: HistoryLog {
     }
 
     public var statusSet: Set<Status> {
-        Status.fromId(Int(status))
+        Status.fromId(Int(truncatingIfNeeded: status))
     }
 
     override public var description: String {

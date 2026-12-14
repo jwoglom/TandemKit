@@ -74,7 +74,7 @@ public class AlarmActivatedHistoryLog: HistoryLog {
     }
 
     public var alarmResponseType: AlarmStatusResponse.AlarmResponseType? {
-        AlarmStatusResponse.AlarmResponseType(rawValue: Int(alarmId))
+        AlarmStatusResponse.AlarmResponseType(pumpField: alarmId)
     }
 
     override public var description: String {

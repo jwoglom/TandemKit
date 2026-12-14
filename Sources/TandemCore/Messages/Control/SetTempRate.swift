@@ -21,14 +21,13 @@ public class SetTempRateRequest: PumpRequest {
 
     public required init(cargo: Data) {
         self.cargo = cargo
-        let ms = Bytes.readUint32(cargo, 0)
-        minutes = Int(ms) / 1000 / 60
+        minutes = Int(Bytes.readUint32(cargo, 0) / 1000 / 60)
         percent = Bytes.readShort(cargo, 4)
     }
 
     public init(minutes: Int, percent: Int) {
         cargo = Bytes.combine(
-            Bytes.toUint32(UInt32(minutes * 60 * 1000)),
+            Bytes.toUint32(UInt32(minutes) * 60 * 1000),
             Bytes.firstTwoBytesLittleEndian(percent)
         )
         self.minutes = minutes

@@ -34,4 +34,21 @@ final class PlgsPeriodicHistoryLogTests: XCTestCase {
         XCTAssertEqual(expected.hoMinState, parsedRes.hoMinState)
         XCTAssertEqual(expected.status, parsedRes.status)
     }
+
+    func testAStatusMaskWithItsTopBitSetStillReadsItsKnownBits() {
+        let log = PlgsPeriodicHistoryLog(
+            pumpTimeSec: 1,
+            sequenceNum: 1,
+            timestamp: 0,
+            fmr: 0,
+            pgv: 0,
+            fmrStatus: 0,
+            pgvValid: false,
+            ruleState: 0,
+            hoMinState: 0,
+            status: 0x8000_0003
+        )
+
+        XCTAssertEqual(log.statusSet, [.SUSPEND_PREDICTED, .SUSPEND_CURRENT])
+    }
 }

@@ -41,6 +41,12 @@ final class PumpNotificationAlertTests: XCTestCase {
         XCTAssertEqual(NotificationItem(type: .malfunction, id: 12, name: "12-0x2071").stableIdentifier, "malfunction.12")
     }
 
+    func testAnIdPastInt32MaxKeepsItsOwnIdentityUnderTheOtherSlug() {
+        XCTAssertEqual(NotificationItem(type: .alarm, id: .max, name: "DEFAULT_ALARM").stableIdentifier, "alarm.other.4294967295")
+        XCTAssertEqual(NotificationItem(type: .alert, id: 2_147_483_648, name: "DEFAULT_ALERT").stableIdentifier, "alert.other.2147483648")
+        XCTAssertEqual(NotificationItem(type: .cgmAlert, id: .max, name: "DEFAULT_CGM_ALERT").stableIdentifier, "cgmAlert.other.4294967295")
+    }
+
     func testAlertSlugGroupsConditionVariants() {
         // Alternate bit positions of one condition share a slug...
         XCTAssertEqual(NotificationItem(type: .alarm, id: 2, name: "OCCLUSION_ALARM").alertSlug, "occlusion")

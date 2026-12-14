@@ -55,7 +55,7 @@ extension NewPumpEvent {
     static func pumpAlarm(_ item: NotificationItem, date: Date) -> NewPumpEvent {
         let alarmType: PumpAlarmType = item.type == .malfunction
             ? .other("malfunction")
-            : AlarmStatusResponse.AlarmResponseType(rawValue: Int(item.notificationId))?.pumpAlarmType ?? .other(item.name)
+            : AlarmStatusResponse.AlarmResponseType(pumpField: item.notificationId)?.pumpAlarmType ?? .other(item.name)
         let title = item.type == .malfunction
             ? String(
                 format: String(localized: "Pump Malfunction %@", comment: "Pump Event title for a pump malfunction; the placeholder is the pump's fault code"),
@@ -165,7 +165,7 @@ extension TandemPumpManager {
                 return false
             }
             if state.autoAcknowledgeBasalAlerts, item.type == .alert,
-               let alertType = AlertStatusResponse.AlertResponseType(rawValue: Int(item.notificationId)),
+               let alertType = AlertStatusResponse.AlertResponseType(pumpField: item.notificationId),
                AlertStatusResponse.AlertResponseType.basalAlertsToIgnoreWhenLooping.contains(alertType)
             {
                 // The driver silently dismisses these on the pump; don't notify the user.
