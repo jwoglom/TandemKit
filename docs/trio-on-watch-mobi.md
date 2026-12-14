@@ -153,8 +153,9 @@ not for a branch that ships):
   `deviceManagerControlDidBecomeReady` finishes the take-back.
 - Simulator only, so the harness can run a loan with no sensor and no entitlement: the watch loops on the phone's
   readings where the phone shares no Dexcom G7; notifications count as allowed without the time-sensitive setting, and
-  a watch that was never asked takes provisional permission; and the phone queues the grant when it reads the watch
-  as unreachable, which a paired simulator's phone does with the watch app in front. A device build has none of these.
+  a watch that was never asked takes provisional permission; the phone queues the grant when it reads the watch as
+  unreachable, which a paired simulator's phone does with the watch app in front; and the watch asks the phone for its
+  readings every 30 s, since nothing the phone queued for it arrived. A device build has none of these.
 
 Not built: the three gaps above; the loan's texts say "pod" or "patch" for a Tandem pump; the watch still learns that
 the phone paired again only from three refused handshakes, which on demand is three cycles.
@@ -188,6 +189,7 @@ on the branch heads of the time:
 | 49186673408 | Trio and its Watch app build with the loan wiring, install and launch. Start was refused: a watch simulator that was never asked about notifications fails the loan's notification check and shows no prompt |
 | 49189594861 | Start failed. The phone released the pump, read the watch as unreachable for the grant's 30 s, and took the pump back; the watch stayed on "Starting Trio on Watch…" |
 | 49193526656 | Met: Start, with the phone's temp cancelled and the pump released; "Pair your pump" on the watch with no unreachable alert in 90 s; a wrong code refused and the right one paired by a full JPAKE handshake; End; the phone's three refused handshakes and "Pair Your Pump Again"; pairing from "Hand off pump"; the take-back finishing by itself and Trio looping again. **Not met: the watch never looped.** No reading the phone forwarded reached it, so no cycle ran and no watch bolus could be tried. The audit raised a 0.232 U shortfall, which is the schedule's basal over the loan: faketandem's basal cycle was off, so the pump wrote no BasalDelivery records and the total counted no basal |
+| 49199163478 | **All seven steps met**, with faketandem's basal cycle on. Start and the pairing on the watch as before. The watch looped twice, about 6 minutes apart, connecting for 11 to 12 s each time: the first set a 93% temp (`SetTempRateResponse` from the watch, the phone silent), the second found no change needed. A 0.3 U bolus from the watch's bolus screen is in the pump's history once. End, the phone's three refused handshakes, the pairing from "Hand off pump", and Trio looping again by itself. Trio's history shows the bolus once and the watch's temps, with no audit notice; IOB 0.3 U in Trio against 0.29 U on the pump. The take-back texts still say "pod" |
 
 ## How Trio on Watch works
 
