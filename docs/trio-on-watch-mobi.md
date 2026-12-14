@@ -156,6 +156,16 @@ not for a branch that ships):
 Not built: the three gaps above; the loan's texts say "pod" or "patch" for a Tandem pump; the watch still learns that
 the phone paired again only from three refused handshakes, which on demand is three cycles.
 
+### What was run for the loan
+
+All against faketandem or a stub; no pump.
+
+| Check | Result |
+|---|---|
+| Linux unit tests, all of them, with the loan API and the integer audit | pass (2623 tests). An earlier run's two failures were real and were read as expected ones: the state's description and its equality tests did not cover the new fields. The macOS unit job (run 49185742558) failed on the same two; fixed |
+| Harmonize rules | pass (16), after `bolusUnderWay` joined the state's `==` |
+| `DeviceHandoffIntegrationTests` on Linux, eight scenarios | pass. The first run of the two delivered-total scenarios **failed and found a bug in the kit**: a watch that has just paired holds everything in the pump under its pairing floor, its history pass reads nothing, and the count never started, so the loan's first read of the total failed. The count now starts at such a floor |
+
 ## How Trio on Watch works
 
 The watch does not stay in touch with the pump through the phone. The phone **lends** the pump to the watch:

@@ -19,7 +19,7 @@ import XCTest
             RepeatingScheduleValue(startTime: .hours(14), value: 2.0)
         ])!
         var state = TandemPumpManagerState(basalRateSchedule: schedule)
-        state.maxBasalLimitMilliunits = maxBasalLimit.map(TandemPumpCapabilities.milliunits)
+        state.maxBasalLimitMilliunits = maxBasalLimit.map { Int(TandemPumpCapabilities.milliunits($0)) }
         let manager = TandemPumpManager(state: state, bluetooth: StubPumpBluetooth(), clock: clock)
         if let heldDose {
             manager.state.basalDose = heldDose
