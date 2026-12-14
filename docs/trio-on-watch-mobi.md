@@ -152,8 +152,9 @@ not for a branch that ships):
   kit while it tries its key, the home banner and the Take Back sheet send the user to "Hand off pump" to pair, and
   `deviceManagerControlDidBecomeReady` finishes the take-back.
 - Simulator only, so the harness can run a loan with no sensor and no entitlement: the watch loops on the phone's
-  readings where the phone shares no Dexcom G7, and notifications count as allowed without the time-sensitive setting.
-  A device build has neither.
+  readings where the phone shares no Dexcom G7; notifications count as allowed without the time-sensitive setting, and
+  a watch that was never asked takes provisional permission; and the phone queues the grant when it reads the watch
+  as unreachable, which a paired simulator's phone does with the watch app in front. A device build has none of these.
 
 Not built: the three gaps above; the loan's texts say "pod" or "patch" for a Tandem pump; the watch still learns that
 the phone paired again only from three refused handshakes, which on demand is three cycles.
@@ -172,6 +173,21 @@ All against faketandem or a stub; no pump.
 | SwiftECC against the native curve, byte for byte, on Linux with SwiftECC and BigInt patched to build | pass, on a scratch copy; `JpakeCurveAgreementTests` runs it wherever SwiftECC builds |
 | `PairingIntegrationTests` on Linux: fresh JPAKE pairing on the native curve against faketandem, right and wrong code | pass (6 tests) |
 | The Linux configuration compiled for 32-bit ARM (armv7) after the integer audit | compiles; not run |
+| Linux workflow on the branch (run 49191381047): doc references, the 32-bit JPAKE check, Harmonize, the virtual pump build, the plain build, every integration shard | pass |
+| macOS workflow (run 49191924129): unit tests against the real LoopKit, with `JpakeCurveAgreementTests` on unpatched SwiftECC | pass (2943 tests) |
+| The same run's `watchos` job: `LoopKit-watchOS` and `TandemKit-watchOS` for the simulator, arm64 and `arm64_32` | builds |
+| The same run's integration job on macOS, fresh pairing on SwiftECC included | pass (27 tests) |
+| The same run's Trio job: `TrioIntegrationTests` against faketandem, Trio's `BasalRateConversionTests`, and Trio's Watch app for `arm64 arm64_32` | pass (19 tests; 7 tests; builds) |
+| The same run's Loop job | failed once on `testAnAutomaticBolusIsStoredByLoopAsAutomatic`, passed on a re-run. Not the loan: the delegate queue's grace ended as the bolus was enacted, the held batches and the bolus's first report reached Loop within 35 ms, and a `DoseStore` sync begun before the bolus deleted its mutable dose after it was added. Loop never revives one, so the finalized bolus stayed out of its doses |
+
+Harness runs of the loan on a paired iPhone and watch simulator against faketandem (`trio-e2e-tandemkit.yml`), each
+on the branch heads of the time:
+
+| Run | Result |
+|---|---|
+| 49186673408 | Trio and its Watch app build with the loan wiring, install and launch. Start was refused: a watch simulator that was never asked about notifications fails the loan's notification check and shows no prompt |
+| 49189594861 | Start failed. The phone released the pump, read the watch as unreachable for the grant's 30 s, and took the pump back; the watch stayed on "Starting Trio on Watch…" |
+| 49193526656 | Met: Start, with the phone's temp cancelled and the pump released; "Pair your pump" on the watch with no unreachable alert in 90 s; a wrong code refused and the right one paired by a full JPAKE handshake; End; the phone's three refused handshakes and "Pair Your Pump Again"; pairing from "Hand off pump"; the take-back finishing by itself and Trio looping again. **Not met: the watch never looped.** No reading the phone forwarded reached it, so no cycle ran and no watch bolus could be tried. The audit raised a 0.232 U shortfall, which is the schedule's basal over the loan: faketandem's basal cycle was off, so the pump wrote no BasalDelivery records and the total counted no basal |
 
 ## How Trio on Watch works
 

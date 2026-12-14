@@ -54,6 +54,7 @@ EXTERNAL = {
     "DeviceCatalog": "Trio",
     "AlertCatalogRegistry": "Trio",
     "TandemKitAlertEmissionTests": "Trio",
+    "BasalRateConversionTests": "Trio",
     "scripts/check-watch-frameworks.sh": "Trio",
     "MedtrumPumpManager+DeviceHandoff.swift": "MedtrumKit",
     "Factorial.swift": "BigInt",
