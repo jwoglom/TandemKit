@@ -170,6 +170,24 @@ final class PumpProfileReadoutTests: XCTestCase {
         XCTAssertEqual((json["fields"] as? [String: Any])?["profileBasalRate"] as? Int, 800)
     }
 
+    func testAFieldPastInt32MaxIsExportedAsItsWholeNumber() throws {
+        let response = IDPSegmentResponse(
+            idpId: 3,
+            segmentIndex: 0,
+            profileStartTime: 0,
+            profileBasalRate: 800,
+            profileCarbRatio: .max,
+            profileTargetBG: 110,
+            profileISF: 50,
+            idpStatusId: 31
+        )
+
+        let data = try XCTUnwrap(PumpProfileReadout.jsonString(for: response).data(using: .utf8))
+        let json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+
+        XCTAssertEqual(((json["fields"] as? [String: Any])?["profileCarbRatio"] as? NSNumber)?.int64Value, 4_294_967_295)
+    }
+
     func testExportCarriesEveryRequestAndResponseWithCargoAndTypedFields() throws {
         stubProfiles(segmentCounts: [3: 1])
 

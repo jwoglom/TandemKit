@@ -281,7 +281,12 @@ final class HistoryBackfillCoordinator {
         var deepSlicesWalked = 0
 
         func fetch(_ range: ClosedRange<UInt32>, then: @escaping (Bool) -> Void) {
-            let count = Int(range.upperBound - range.lowerBound) + 1
+            // Past what a 32-bit `Int` counts is no pump's log, and a clamped read would move the watermark over the rest.
+            guard let count = Int(exactly: UInt64(range.upperBound - range.lowerBound) + 1) else {
+                logger.warning("Backfill range \(range.lowerBound)-\(range.upperBound) is too long to read")
+                then(false)
+                return
+            }
             logger.info("Backfilling history \(range.lowerBound)-\(range.upperBound) (\(count) entries)")
 
             fetcher.start(numberOfLogs: count, endingAtSequenceNum: range.upperBound) { result in

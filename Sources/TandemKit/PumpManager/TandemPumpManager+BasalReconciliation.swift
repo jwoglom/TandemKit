@@ -65,8 +65,9 @@ extension TandemPumpManager {
             where activated.sequenceNum <= trackedAfter && setOverBluetooth.contains(activated.tempRateId)
         {
             let raw = HistoryLogSyncIdentifier.tempRate(pumpSerial: serial, tempRateId: activated.tempRateId)
-            guard let start = dates.date(of: activated), start >= floor, !state.reportedBasal.rows.contains(where: { $0.raw == raw }) else { continue }
-            let percent = Int(activated.percent.rounded())
+            guard let start = dates.date(of: activated), start >= floor, !state.reportedBasal.rows.contains(where: { $0.raw == raw }),
+                  let percent = Int(exactly: activated.percent.rounded())
+            else { continue }
             let temp = UnfinalizedDose(
                 tempRate: roundToSupportedBasalRate(unitsPerHour: pumpScheduledBasalRate(at: start) * Double(percent) / 100),
                 duration: TimeInterval(activated.durationMilliseconds) / 1000,

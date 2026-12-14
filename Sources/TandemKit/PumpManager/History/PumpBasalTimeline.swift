@@ -284,8 +284,10 @@ struct PumpBasalTimeline: Equatable {
                 // Source 2 records `commandedRate` equal to `tempRate` in every capture.
                 return expected + [(1, profileRate), (2, delivery.tempRate)]
             }
-            if let temp = tempInForce(at: date, includingEnding: true) {
-                expected.append((2, Int((Double(temp.log.percent) / 100 * Double(profileRate)).rounded())))
+            if let temp = tempInForce(at: date, includingEnding: true),
+               let rate = Int(exactly: (Double(temp.log.percent) / 100 * Double(profileRate)).rounded())
+            {
+                expected.append((2, rate))
             }
             if tempInForce(at: date) == nil {
                 expected.append((1, profileRate))

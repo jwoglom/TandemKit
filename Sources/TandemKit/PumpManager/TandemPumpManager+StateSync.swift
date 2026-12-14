@@ -25,7 +25,7 @@ extension TandemPumpManager {
         if let previousShift {
             let step = state.pumpWallClockShift - previousShift
             if abs(step) >= TandemPumpManagerState.pumpClockStepThreshold {
-                logger.warning("The pump's clock moved \(Int(step.rounded())) s since it was last read; it was set")
+                logger.warning("The pump's clock moved \(Int64(step.rounded())) s since it was last read; it was set")
                 state.lastPumpClockStep = PumpClockStep(foundAt: checkedAt, by: step)
             }
         }
@@ -553,8 +553,8 @@ extension TandemPumpManager {
             return
         }
 
-        state.maxBasalLimitMilliunits = Int(basalResponse.basalLimit)
-        state.maxBasalLimitDefaultMilliunits = Int(basalResponse.basalLimitDefault)
+        state.maxBasalLimitMilliunits = Int(exactly: basalResponse.basalLimit)
+        state.maxBasalLimitDefaultMilliunits = Int(exactly: basalResponse.basalLimitDefault)
         state.maxBolusLimitMilliunits = bolusResponse.maxBolus
         state.maxBolusLimitDefaultMilliunits = bolusResponse.maxBolusDefault
         notifyDelegateStateUpdated()

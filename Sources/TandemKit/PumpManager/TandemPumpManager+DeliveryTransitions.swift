@@ -588,7 +588,7 @@ extension TandemPumpManager {
         if let replacement = pending.replacement {
             let activation = stored.last { log in
                 guard let activated = log as? TempRateActivatedHistoryLog else { return false }
-                return Int(activated.percent.rounded()) == replacement.percent
+                return Int(exactly: activated.percent.rounded()) == replacement.percent
                     && abs(dates.phoneDate(of: activated).timeIntervalSince(replacement.start)) <= tolerance
             } as? TempRateActivatedHistoryLog
             if let activation, activation.tempRateId == pending.prior.tempRateId {

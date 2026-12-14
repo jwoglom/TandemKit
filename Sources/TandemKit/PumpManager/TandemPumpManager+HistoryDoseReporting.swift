@@ -81,7 +81,7 @@ extension TandemPumpManager {
             undated.insert(event.raw)
             // One the host already counts, from the live path or an earlier pass, is missing from nothing.
             let part: BolusReportLedger.Part = decoded.scheme == .extendedBolus ? .extended : .standard
-            if ledger.entry(bolusId: Int(decoded.identifier), pumpSerial: serial.rawValue, part: part) == nil {
+            if Int(exactly: decoded.identifier).flatMap({ ledger.entry(bolusId: $0, pumpSerial: serial.rawValue, part: part) }) == nil {
                 held[event.raw] = dose.isMutable ? dose.endDate.timeIntervalSince(dose.startDate) : 0
             }
         }
@@ -91,11 +91,10 @@ extension TandemPumpManager {
         var finalizesHeldDose = false
         for event in events {
             guard let dose = event.dose, dose.type == .bolus, dose.startDate >= floor, !undated.contains(event.raw),
-                  let decoded = HistoryLogSyncIdentifier.decode(event.raw)
+                  let decoded = HistoryLogSyncIdentifier.decode(event.raw), let bolusId = Int(exactly: decoded.identifier)
             else {
                 continue
             }
-            let bolusId = Int(decoded.identifier)
             switch decoded.scheme {
             case .bolus:
                 // Only once its completion is read: a pump bolus runs for seconds, and reported while it

@@ -873,7 +873,7 @@ public class TandemPumpManager: PumpManager, Pluggable {
         }
 
         if state.isPumpClockUntrusted {
-            logger.warning("[enactBolus] Blocked: the pump's clock is \(Int(state.pumpClockOffset)) s off the phone's")
+            logger.warning("[enactBolus] Blocked: the pump's clock is \(Int64(state.pumpClockOffset)) s off the phone's")
             completion(.deviceState(TandemPumpManagerValidationError.pumpClockUntrusted))
             return
         }
@@ -1466,7 +1466,7 @@ public class TandemPumpManager: PumpManager, Pluggable {
 
         let isCancel = minutes == nil
         guard isCancel || isZeroTemp || !state.isPumpClockUntrusted else {
-            logger.warning("[\(command.rawValue)] Blocked: the pump's clock is \(Int(state.pumpClockOffset)) s off the phone's")
+            logger.warning("[\(command.rawValue)] Blocked: the pump's clock is \(Int64(state.pumpClockOffset)) s off the phone's")
             return .deviceState(TandemPumpManagerValidationError.pumpClockUntrusted)
         }
 

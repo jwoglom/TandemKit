@@ -130,7 +130,7 @@ public enum HistoryLogSyncIdentifier {
         guard let decoded = decode(raw) else { return nil }
         switch decoded.scheme {
         case .tempRate:
-            return tempRatePart(pumpSerial: decoded.pumpSerial, tempRateId: Int(decoded.identifier), part: 1)
+            return tempRatePart(pumpSerial: decoded.pumpSerial, tempRateId: Int(decoded.identifier & 0xFFFF), part: 1)
         case .tempRatePart:
             return tempRatePart(pumpSerial: decoded.pumpSerial, tempRateId: Int(decoded.identifier & 0xFFFF), part: Int(decoded.identifier >> 16) + 1)
         case .bolus, .logSequence, .extendedBolus:

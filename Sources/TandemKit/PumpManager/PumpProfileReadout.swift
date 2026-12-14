@@ -107,7 +107,7 @@ public struct PumpProfileReadout {
         case let value as Bool: value
         case let value as String: value
         case let value as Data: value.hexadecimalString
-        case let value as any BinaryInteger: Int(value)
+        case let value as any BinaryInteger: Int64(exactly: value).map { $0 as Any } ?? String(describing: value)
         default: String(describing: value)
         }
     }

@@ -46,6 +46,11 @@ final class HistoryLogSyncIdentifierTests: XCTestCase {
             HistoryLogSyncIdentifier.tempRatePart(pumpSerial: pumpSerial, tempRateId: 42, part: 2)
         )
         XCTAssertNil(HistoryLogSyncIdentifier.nextTempRatePart(after: HistoryLogSyncIdentifier.bolus(pumpSerial: pumpSerial, bolusId: 42)))
+        XCTAssertEqual(
+            HistoryLogSyncIdentifier.nextTempRatePart(after: HistoryLogSyncIdentifier.data(scheme: .tempRate, pumpSerial: pumpSerial, identifier: 0xFFFF_002A)),
+            HistoryLogSyncIdentifier.tempRatePart(pumpSerial: pumpSerial, tempRateId: 42, part: 1),
+            "an identifier past Int32.max"
+        )
         XCTAssertNil(HistoryLogSyncIdentifier.nextTempRatePart(after: Data("tempBasal 0.75 2026-01-01T00:00:00Z".utf8)))
     }
 
