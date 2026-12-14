@@ -144,6 +144,42 @@ import XCTest
         XCTAssertFalse(events.contains { $0.type == .replaceComponent(componentType: .pump) })
     }
 
+    private func runningBolus(unconfirmed: Bool = false) -> UnfinalizedDose {
+        var dose = UnfinalizedDose(
+            units: 2,
+            duration: TandemPumpCapabilities.estimatedBolusDuration(toDeliver: 2),
+            activationType: .manualNoRecommendation,
+            insulinType: .novolog,
+            bolusId: 77
+        )
+        dose.isUnconfirmed = unconfirmed
+        return dose
+    }
+
+    func testAReleaseIsRefusedWhileABolusThisControllerStartedRuns() {
+        var state = pairedState()
+        state.bolusDose = runningBolus()
+        start(state)
+
+        manager.releaseControl()
+
+        XCTAssertEqual(manager.releaseRefusal, .bolusIsRunning)
+        XCTAssertFalse(manager.isControlReleased)
+        XCTAssertEqual(bluetooth.disconnectCount, 0)
+        XCTAssertTrue(events.isEmpty, "nothing the host holds is finalized by a release that did not happen")
+    }
+
+    func testAReleaseIsRefusedWhileDeliveryIsUncertain() {
+        var state = pairedState()
+        state.bolusDose = runningBolus(unconfirmed: true)
+        start(state)
+
+        manager.releaseControl()
+
+        XCTAssertEqual(manager.releaseRefusal, .deliveryIsUncertain)
+        XCTAssertFalse(manager.isControlReleased)
+    }
+
     // MARK: - Export and adoption
 
     func testAnExportCarriesNoKeyAndNothingOfThisControllersRecords() {
@@ -254,12 +290,106 @@ import XCTest
         XCTAssertFalse(manager.state.isConnected)
     }
 
+    func testALentPumpWhoseKeyStopsWorkingRefusesSessionsUntilTheRefusalIsLifted() {
+        var state = pairedState()
+        state.adoptedFromAnotherController = true
+        start(state)
+
+        manager.handshakeKeepsFailing()
+
+        XCTAssertTrue(manager.refusesSessions)
+        XCTAssertEqual(manager.foreignSessionDetectedAt, clock.now)
+        XCTAssertEqual(TandemPumpManagerState(rawValue: manager.rawState).foreignSessionDetectedAt, clock.now)
+
+        manager.takeControlLiftingRefusal()
+
+        XCTAssertFalse(manager.refusesSessions)
+        XCTAssertNil(manager.foreignSessionDetectedAt)
+        XCTAssertTrue(manager.state.controlHandoff.needsPairing, "what is left is to pair the pump again")
+    }
+
+    func testATakeAfterThisControllersOwnReleaseExpectsTheBorrowersPairing() {
+        start(pairedState())
+        manager.releaseControl()
+        manager.takeControl(supersedingAnotherControllerUntil: clock.now.addingTimeInterval(.minutes(30)))
+        XCTAssertTrue(manager.state.controlHandoff.isTaking)
+
+        manager.handshakeKeepsFailing()
+
+        XCTAssertTrue(manager.state.controlHandoff.needsPairing)
+        XCTAssertFalse(manager.refusesSessions)
+        XCTAssertNil(manager.foreignSessionDetectedAt)
+    }
+
     func testHandshakeFailuresOnAPumpNeverHandedOffStayAConnectionIssue() {
         start(pairedState())
 
         manager.handshakeKeepsFailing()
 
         XCTAssertTrue(manager.state.controlHandoff.isHolding)
+    }
+
+    // MARK: - Connecting on demand
+
+    func testOnDemandTheDriverNeitherReconnectsNorSyncsOnItsOwn() {
+        start(pairedState())
+        manager.setConnectsOnDemand(true)
+        bluetooth.resetRecordedTraffic()
+
+        manager.didReconnect()
+
+        XCTAssertFalse(manager.mayReconnect)
+        XCTAssertTrue(bluetooth.sent(CurrentBasalStatusRequest.self).isEmpty)
+    }
+
+    func testAStatusNoOlderThanAskedIsNotReadAgain() {
+        var state = pairedState()
+        state.lastReconciliation = clock.now.addingTimeInterval(-.minutes(2))
+        start(state)
+        bluetooth.resetRecordedTraffic()
+
+        let answered = expectation(description: "readStatusIfOlder")
+        manager.readStatusIfOlder(than: .minutes(3)) { lastSync in
+            XCTAssertEqual(lastSync, state.lastReconciliation)
+            answered.fulfill()
+        }
+        wait(for: [answered], timeout: 5)
+
+        XCTAssertTrue(bluetooth.sent(CurrentBasalStatusRequest.self).isEmpty)
+    }
+
+    func testAnOlderStatusIsReadFromThePump() {
+        var state = pairedState()
+        state.lastReconciliation = clock.now.addingTimeInterval(-.minutes(4))
+        start(state)
+        bluetooth.resetRecordedTraffic()
+
+        let answered = expectation(description: "readStatusIfOlder")
+        manager.readStatusIfOlder(than: .minutes(3)) { _ in answered.fulfill() }
+        wait(for: [answered], timeout: 10)
+
+        XCTAssertFalse(bluetooth.sent(CurrentBasalStatusRequest.self).isEmpty)
+    }
+
+    func testAReleasedPumpsStatusIsNotRead() {
+        start(pairedState())
+        manager.releaseControl()
+        clock.advance(by: .minutes(10))
+        bluetooth.resetRecordedTraffic()
+
+        let answered = expectation(description: "readStatusIfOlder")
+        manager.readStatusIfOlder(than: .minutes(3)) { _ in answered.fulfill() }
+        wait(for: [answered], timeout: 5)
+
+        XCTAssertTrue(bluetooth.sent(CurrentBasalStatusRequest.self).isEmpty)
+    }
+
+    func testReleasingTheLinkDropsIt() {
+        start(pairedState())
+
+        manager.releaseLink()
+
+        XCTAssertEqual(bluetooth.releaseLinkCount, 1)
     }
 
     // MARK: - Taking by pairing

@@ -70,6 +70,11 @@ public struct TandemPumpManagerState: RawRepresentable, Equatable, CustomDebugSt
     public var controlHandoff: ControlHandoff = .holding
     /// Built from another controller's export: its pairing is the lender's to end by pairing again.
     public var adoptedFromAnotherController = false
+    /// When this controller's key stopped working while it held a lent pump: its lender paired again.
+    public var foreignSessionDetectedAt: Date?
+    public var deliveryOdometer: PumpDeliveryTotal?
+    /// From the last bolus status read; not saved, since only a read says a bolus is still under way.
+    var bolusUnderWay: BolusUnderWay?
     /// Readings of the pump's clock beside its newest history record, which date every history record.
     public var pumpClockAnchors = PumpClockAnchors()
     /// History events no pass could date, which the host has not been told of.
@@ -228,6 +233,8 @@ public struct TandemPumpManagerState: RawRepresentable, Equatable, CustomDebugSt
               lhs.historyBeforePairing == rhs.historyBeforePairing,
               lhs.controlHandoff == rhs.controlHandoff,
               lhs.adoptedFromAnotherController == rhs.adoptedFromAnotherController,
+              lhs.foreignSessionDetectedAt == rhs.foreignSessionDetectedAt,
+              lhs.deliveryOdometer == rhs.deliveryOdometer,
               lhs.pumpClockAnchors == rhs.pumpClockAnchors,
               lhs.heldHistory == rhs.heldHistory,
               lhs.bolusReportLedger == rhs.bolusReportLedger,
@@ -403,6 +410,8 @@ public struct TandemPumpManagerState: RawRepresentable, Equatable, CustomDebugSt
         historyBeforePairing = (rawValue["historyBeforePairing"] as? HistoryBeforePairing.RawValue).flatMap(HistoryBeforePairing.init(rawValue:)) ?? .read
         controlHandoff = (rawValue["controlHandoff"] as? ControlHandoff.RawValue).flatMap(ControlHandoff.init(rawValue:)) ?? .holding
         adoptedFromAnotherController = rawValue["adoptedFromAnotherController"] as? Bool ?? false
+        foreignSessionDetectedAt = rawValue["foreignSessionDetectedAt"] as? Date
+        deliveryOdometer = (rawValue["deliveryOdometer"] as? PumpDeliveryTotal.RawValue).flatMap(PumpDeliveryTotal.init(rawValue:))
         pumpClockAnchors = (rawValue["pumpClockAnchors"] as? PumpClockAnchors.RawValue).flatMap(PumpClockAnchors.init(rawValue:)) ?? PumpClockAnchors()
         heldHistory = (rawValue["heldHistory"] as? HeldHistoryLedger.RawValue).flatMap(HeldHistoryLedger.init(rawValue:)) ?? HeldHistoryLedger()
 
@@ -646,6 +655,8 @@ public struct TandemPumpManagerState: RawRepresentable, Equatable, CustomDebugSt
         raw["historyBeforePairing"] = historyBeforePairing.rawValue
         raw["controlHandoff"] = controlHandoff.rawValue
         raw["adoptedFromAnotherController"] = adoptedFromAnotherController
+        raw["foreignSessionDetectedAt"] = foreignSessionDetectedAt
+        raw["deliveryOdometer"] = deliveryOdometer?.rawValue
         raw["pumpClockAnchors"] = pumpClockAnchors.rawValue
         raw["heldHistory"] = heldHistory.rawValue
 
@@ -756,6 +767,8 @@ public struct TandemPumpManagerState: RawRepresentable, Equatable, CustomDebugSt
             "* historyBeforePairing: \(historyBeforePairing)",
             "* controlHandoff: \(controlHandoff)",
             "* adoptedFromAnotherController: \(adoptedFromAnotherController)",
+            "* foreignSessionDetectedAt: \(String(describing: foreignSessionDetectedAt))",
+            "* deliveryOdometer: \(String(describing: deliveryOdometer))",
             "* pumpClockAnchors: \(pumpClockAnchors.anchors.map { "#\($0.sequenceNum) pump \($0.pumpTimeSec) at \($0.phoneDate)" })",
             "* heldHistory: \(heldHistory.entries.map { "\($0.raw.hexadecimalString) since \($0.firstHeldAt)" })"
         ]

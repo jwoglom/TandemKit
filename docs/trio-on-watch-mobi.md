@@ -49,11 +49,8 @@ mode below, and its state machine reworked for a take that waits on the user.
 
 **trio-test-harness**: the Watch app's launch passes faketandem's address, as the phone app's does.
 
-What the prototype leaves out, each still as described below:
-- C, connect on demand. The watch page holds a long-lived link while the app is in front.
-- `PumpDeliveryOdometer`, the superseding take and the other loan requirements in the table above.
-- Refusing a release while a bolus runs. The release finalizes a running bolus as a deletion does.
-- `arm64_32` (see A, Dependencies), and every hardware question.
+What the prototype left out, and the loan work below takes up: C (connect on demand), `PumpDeliveryOdometer`, the
+superseding take, refusing a release while a bolus runs, and `arm64_32`. Every hardware question is still open.
 
 ### What was run
 
@@ -71,6 +68,74 @@ All against faketandem or a stub; no pump.
 | trio-test-harness run 49097213622, the pad as a sheet and pairing again while the replaced key is still being tried | **pass, 5 of 5.** On the watch the PIN line and all four rows show at once and every key took its first tap; the watch pairs, holds and gives back. On the phone, "Pair Pump Again" tapped 25 s after "Take Back Pump", between two refused handshakes with the replaced key, raised no "Pump Already Connected" prompt and ran a whole new handshake (`Jpake1aRequest` through `Jpake4KeyConfirmationRequest`) at the pump; Trio's home screen went back to the reservoir and battery, a 0.1 U bolus from Trio is in its history once, and the app reconnects after a relaunch |
 | `TandemKitIntegrationTests`, all of it, on Linux with the pairing fix | pass (271 tests) |
 | macOS run 49099996579 with the pairing fix: unit tests with the real LoopKit, `TandemKit-watchOS`, the integration tests, Loop and Trio in the simulator | pass. `LoopSuspendTests` failed once in run 49082416216 ("the control channel closed") and passed in the two runs since |
+
+## The loan: a watch that loops (2026-12-14)
+
+For test devices only. The watch runs oref and doses a lent pump through the watch branch's own loan path
+(`LoanablePump` on the phone, `LoanPump` on the watch), still behind `deviceHandoff`. This section is the plan; what
+of it is built and what was run is in the two tables at its end.
+
+### What the loan asks of a kit, and what TandemKit gives it
+
+| The loan needs | TandemKit |
+|---|---|
+| `PumpDeliveryOdometer.deliveredUnits`, a total that only grows, read by the phone at Start and again at Take Back; the difference is audited against what the watch booked | `PumpDeliveryTotal` (persisted as `state.deliveryOdometer`): a count of the pump's own history, by sequence number, from the first history pass a manager makes. `BolusCompleted` and `BolexCompleted` add `insulinDelivered`; each `BasalDelivery` record adds 300 s at its `commandedRate`, and the next record, or a `PumpingSuspended`, takes back the part of a cycle that did not run. A bolus under way at the read adds its share at the pump's delivery rate. The lender keeps counting from where it stopped once it has the pump back, since the loan's records are all in the pump |
+| `deliveryPulseUnits` | 0.001 U, the resolution of the records |
+| `refreshDeliveredUnits()` inside the phone's 60 s lend budget | A sync, then up to `deliveryRefreshTimeout` (20 s) for the history pass it starts to count through the pump's newest record. False with `historyBackfill` off, or when the pass has not reached the pump's newest record: no loan starts then |
+| A total the host can tell is unreliable | When records it has not counted can no longer be read (pruned, unreadable, or the walk ended short), the count starts over from zero at the pump's newest record, and the loan's audit reads a total below the last as unreliable. A restart from a total of zero is not told apart |
+| `releaseControl()` that refuses while a bolus runs or delivery is uncertain | `releaseRefusal`: `.deliveryIsUncertain` for an unconfirmed bolus, `.bolusIsRunning` while a bolus this controller started has not been seen to end. A refused release changes nothing and `isControlReleased` stays false, which is how the loan reads it |
+| `setConnectsOnDemand`, `readStatusIfOlder(than:)`, `releaseLink()` | On demand, the driver starts no reconnect and no sync of its own, a command or read connects, and the link is dropped `onDemandIdleDelay` (10 s) after the last job, or at once by `releaseLink()` behind the jobs queued. `readStatusIfOlder` answers from the last sync when it is new enough and no bolus is unconfirmed |
+| `takeControl(supersedingAnotherControllerUntil:)`, `takeControlLiftingRefusal()`, `stopSupersedingAnotherController()` | The pump keeps one key, so there is no window in which two controllers run it: a superseding take is a take, and lifting the refusal clears it and leaves the pairing to the user |
+| `refusesSessions`, `foreignSessionDetectedAt` | Set when a borrower holding the pump has `jpakeFailureLimit` handshakes refused: the lender paired again. A lender's failed take after its own release expects the borrower's pairing and sets neither |
+| A take that is done when the call returns | **Not possible.** A take ends at a pairing the user makes at the pump, minutes later. The hosts wait for it (below) |
+
+### What changes in the loan
+
+The state machine (`WatchLoan.decide`) is left alone. Each side waits for the pairing inside the state it is in.
+
+**Watch, after a grant.** `adopt()` builds a `TandemPumpManager` from the export in `.needsPairing`, connecting on
+demand. The loan is `.holding`, as the phone needs to hear within its 60 s, but the host shows "pair your pump" and runs
+no cycle until the kit holds the pump: `LoanPump.needsPairingCode`, read from the kit so it survives a relaunch. The
+number pad from the prototype's page pairs through `pairToTakeControl(code:searchingFor:)`. The 60 s "pod unreachable"
+alert does not run while a code is awaited. End from here releases a pump the watch never paired, and the phone's key
+still works.
+
+**Phone, at Take Back.** `takeControl()` tries the key held. If the watch never paired, that is the whole take. If it
+did, the driver reaches `.needsPairing` after three refused handshakes, or stays `.taking` while the watch still has the
+link, which reads as out of range. The adapter's `take` reports the pump held only once the kit is `.holding`, so no
+temp cancel or total read is tried before then; the Take Back sheet offers the pairing, in TandemKitUI's own "Hand off
+pump" screen, which the gate lets through while taking back. `deviceManagerControlDidBecomeReady` then runs the take
+again, which cancels the temp, reads the total and audits.
+
+**Counting the loan's insulin.** The watch's records reach Trio under the kit's identities: an app bolus under its
+`bolusId`, a temp under its `tempRateId`. The lender's own history pass reads the same records once it has the pump
+back and reports them under the same identities, so Trio keeps one row for each. Its basal corrections land on Trio's
+temp basal timeline, where the latest row wins, and add nothing.
+
+Known gaps, each erring toward more insulin counted:
+- An unanswered watch bolus the kit cannot settle is booked by the watch as delivered, under an identity of the
+  watch's own. `WatchDoseIntent.resolve` takes a total that moved less than one pulse as "not delivered", and a
+  history total moves with every basal cycle.
+- The audit compares the total with basal expected by the wall clock. The pump changes rate at its next 5-minute
+  cycle and the count takes a whole cycle at its record, so a long loan with many temp changes can drift past the
+  audit's 0.15 U band and book an external bolus or raise a shortfall notice that no insulin explains.
+- After a Take Back the watch never hears of, the audit books the excess as an external bolus and the lender's history
+  then reports the same insulin.
+
+### arm64_32
+
+BigInt does not compile where `Int` is 32 bits, so the JPAKE curve math moves off it:
+- `EcJpake` works on a curve backend. The SwiftECC backend stays on iOS and macOS. A native P-256 backend on
+  fixed-width limbs, which reads no `Int` width, is what watchOS and Linux use.
+- macOS tests run both backends on the same inputs and compare bytes; Linux runs the native one against known
+  answers, swift-crypto, and a two-party exchange, natively and on 32-bit WebAssembly (`scripts/jpake-32bit-check.sh`).
+- `TandemKit-watchOS` drops SwiftECC and BigInt, and the `watchos` job builds `arm64_32` again.
+- The UInt32-to-`Int` conversions in TandemCore and the driver are audited, and fixed where a value past `Int32.max`
+  is possible.
+
+### What is built
+
+_Filled in as the work lands; see the results table._
 
 ## How Trio on Watch works
 

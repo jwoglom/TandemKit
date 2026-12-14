@@ -208,6 +208,8 @@ public class TandemPumpManager: PumpManager, Pluggable {
     /// Reads, a `bolusStartPollInterval` apart: twice the pump's usual `bolusInitiationDelay`.
     static let bolusStartPollLimit = 30
     private let silentToneManager = TandemSilentToneManager()
+    /// Set once by the host before it uses the manager.
+    var connectsOnDemand = false
     var notificationBundle = NotificationBundle()
     var unreportedInsulinOnBoard = UnreportedInsulinOnBoardMonitor()
 
@@ -226,6 +228,7 @@ public class TandemPumpManager: PumpManager, Pluggable {
     var commandWatchdogTimeout: DispatchTimeInterval = .seconds(180)
     /// How long a sync that saw a delivery change waits for history to date it.
     var transitionHistoryWait: DispatchTimeInterval = .seconds(30)
+    var deliveryRefreshTimeout: TimeInterval = 20
 
     // Syncs queued or running on the command queue. Loop polls every ~5 minutes, and a sync
     // against an unresponsive pump spends that long working through bounded write timeouts, so
@@ -651,7 +654,7 @@ public class TandemPumpManager: PumpManager, Pluggable {
         // Not while the link is down: this sync is the host's one periodic chance to reconnect.
         // Nor while a bolus is unconfirmed, which only a read of the pump settles.
         if let lastSync = state.lastReconciliation, now.timeIntervalSince(lastSync) < .minutes(4.5),
-           !isAwaitingHistory, state.isConnected, state.bolusDose?.isUnconfirmed != true
+           !isAwaitingHistory, state.isConnected || connectsOnDemand, state.bolusDose?.isUnconfirmed != true
         {
             logger.warning("State already in sync: \(now.timeIntervalSince(lastSync)) sec")
             completion?(lastSync)
@@ -1133,7 +1136,7 @@ public class TandemPumpManager: PumpManager, Pluggable {
         emitPumpEvents([event], replacePendingEvents: false)
     }
 
-    private var isBolusInFlight: Bool {
+    var isBolusInFlight: Bool {
         state.bolusDose != nil || state.bolusState != .noBolus || bolusProgressReport?.isUnfinalized() == true
     }
 
@@ -2326,7 +2329,8 @@ public class TandemPumpManager: PumpManager, Pluggable {
     func didReconnect() {
         controlBecameReady()
         // The host's first poll syncs; a sync that reconnected is in flight, and this joins it.
-        guard canNotifyDelegate else {
+        // On demand, the host's own read or command is what connected.
+        guard canNotifyDelegate, !connectsOnDemand else {
             return
         }
         logger.info("Reconnected; syncing")

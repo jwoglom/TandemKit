@@ -100,6 +100,9 @@ class TandemBluetoothManager: NSObject, PumpBluetoothConnection {
     // by the UI, so guarded by connectStateLock.
     static let jpakeFailureLimit = 3
     private var consecutiveJpakeFailures = 0
+    static var onDemandIdleDelay: DispatchTimeInterval = .seconds(10)
+    /// Only on `commandQueue`.
+    private var idleLinkDrop: DispatchWorkItem?
 
     var isJpakeFailureLimitReached: Bool {
         connectStateLock.lock()
@@ -369,6 +372,10 @@ class TandemBluetoothManager: NSObject, PumpBluetoothConnection {
                 completion(PumpCommError.pumpNotConnected)
                 return
             }
+            if automatic, self.pumpManager?.connectsOnDemand == true {
+                completion(PumpCommError.pumpNotConnected)
+                return
+            }
             if automatic, self.isJpakeFailureLimitReached {
                 self.logger.info("The pump keeps ending the handshake; not reconnecting automatically")
                 completion(PumpCommError.pumpNotConnected)
@@ -386,7 +393,32 @@ class TandemBluetoothManager: NSObject, PumpBluetoothConnection {
                 self.pumpManager?.didReconnect()
             }
             completion(error)
+            self.armIdleLinkDrop()
         }
+    }
+
+    func releaseLink() {
+        commandQueue.async {
+            self.idleLinkDrop?.cancel()
+            self.idleLinkDrop = nil
+            guard self.hasLiveSession else { return }
+            self.logger.info("Dropping the link for the host")
+            self.disconnect()
+        }
+    }
+
+    /// On `commandQueue`. A job queued after the host dropped the link (a history tick) connects again, and
+    /// nothing else would drop that link: on a watch every notification on it wakes the app.
+    private func armIdleLinkDrop() {
+        guard pumpManager?.connectsOnDemand == true else { return }
+        idleLinkDrop?.cancel()
+        let item = DispatchWorkItem { [weak self] in
+            guard let self, self.pumpManager?.connectsOnDemand == true, self.hasLiveSession else { return }
+            self.logger.info("Dropping the idle link")
+            self.disconnect()
+        }
+        idleLinkDrop = item
+        commandQueue.asyncAfter(deadline: .now() + Self.onDemandIdleDelay, execute: item)
     }
 
     /// Arms the next background connect attempt, unless one is already pending. Only for a pump

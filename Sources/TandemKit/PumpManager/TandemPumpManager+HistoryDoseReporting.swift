@@ -31,6 +31,7 @@ extension TandemPumpManager {
             if self.state.featureFlags.historyDoseReporting, let covered = outcome.reportableRange {
                 self.reportHistoryBoluses(in: covered, pumpSerial: serial, floor: outcome.emitFloor, now: now)
             }
+            self.advanceDeliveryOdometer(after: outcome, pumpSerial: serial)
             self.reconciliationLog.end(at: self.now)
             self.reconcileHeldHistoryAlert()
             if !self.isAwaitingHistory {

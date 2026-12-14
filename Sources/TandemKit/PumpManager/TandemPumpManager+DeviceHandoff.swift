@@ -25,6 +25,7 @@ extension TandemPumpManager: ExclusiveDeviceControl {
         SharedDeviceConfiguration(
             managerIdentifier: pluginIdentifier,
             asOf: now,
+            deliveredUnits: deliveredUnits?.units,
             state: state.exportedForAnotherController(at: now).rawValue
         )
     }
@@ -42,13 +43,25 @@ extension TandemPumpManager: ExclusiveDeviceControl {
     }
 
     var mayReconnect: Bool {
-        isPaired && controlRefusal == nil
+        isPaired && controlRefusal == nil && !connectsOnDemand
+    }
+
+    /// Only the controller that started a bolus can follow it to its end, and only a read settles an unconfirmed one.
+    public var releaseRefusal: ControlReleaseRefusal? {
+        if state.bolusDose?.isUnconfirmed == true {
+            return .deliveryIsUncertain
+        }
+        return isBolusInFlight ? .bolusIsRunning : nil
     }
 
     /// The pump goes on delivering what it was given, so what the host holds is finalized as at a deletion.
     /// The key is kept: until another controller pairs, the pump still takes it.
     public func releaseControl() {
         guard !state.controlHandoff.isReleased else {
+            return
+        }
+        if let refusal = releaseRefusal {
+            logger.warning("Release refused: \(refusal)")
             return
         }
         logger.info("Releasing control of the pump")
@@ -76,6 +89,62 @@ extension TandemPumpManager: ExclusiveDeviceControl {
         state.controlHandoff = .taking(since: now)
         notifyDelegateStateUpdated()
         syncPumpData(completion: nil)
+    }
+
+    /// A pairing ends the other controller's key at the pump, so no window is kept in which both may run it.
+    public func takeControl(supersedingAnotherControllerUntil _: Date?) {
+        takeControl()
+    }
+
+    /// The user chose this controller after another took the pump: what is left is to pair it again.
+    public func takeControlLiftingRefusal() {
+        guard state.foreignSessionDetectedAt != nil else {
+            takeControl()
+            return
+        }
+        logger.info("Lifting the refusal after another controller's pairing; the pump has to be paired again")
+        state.foreignSessionDetectedAt = nil
+        notifyDelegateStateUpdated()
+    }
+
+    public func stopSupersedingAnotherController() {}
+
+    /// Another controller paired the pump while this one held it. The pump takes nothing more from this one
+    /// until it is paired again, which `takeControlLiftingRefusal` and then `pairToTakeControl` do.
+    public var refusesSessions: Bool {
+        state.foreignSessionDetectedAt != nil && state.controlHandoff.needsPairing
+    }
+
+    public var foreignSessionDetectedAt: Date? {
+        state.foreignSessionDetectedAt
+    }
+
+    /// A cartridge has no set life, and the pump no session that ends.
+    public var deliveryStartedAt: Date? { nil }
+    public var deliveryEndsAt: Date? { nil }
+
+    /// Connects for each command or read and drops the link once idle; a watch sets it, where every
+    /// notification on an open link wakes the app. Alarms then show at the next contact.
+    public func setConnectsOnDemand(_ onDemand: Bool) {
+        connectsOnDemand = onDemand
+    }
+
+    public func releaseLink() {
+        bluetooth.releaseLink()
+    }
+
+    public func readStatusIfOlder(than age: TimeInterval, completion: @escaping (Date?) -> Void) {
+        guard controlRefusal == nil else {
+            completion(state.lastReconciliation)
+            return
+        }
+        if let lastSync = state.lastReconciliation, now.timeIntervalSince(lastSync) <= age,
+           state.bolusDose?.isUnconfirmed != true
+        {
+            completion(lastSync)
+            return
+        }
+        syncPumpData(onlyIfIdle: true, completion: completion)
     }
 
     /// Takes a pump that another controller has paired with since, or that this one never paired with.
@@ -177,6 +246,7 @@ extension TandemPumpManager: ExclusiveDeviceControl {
         }
         logger.info("Control of the pump taken")
         state.controlHandoff = .holding
+        state.foreignSessionDetectedAt = nil
         notifyDelegateStateUpdated()
         pumpDelegate.notify { $0?.deviceManagerControlDidBecomeReady(self) }
     }
@@ -184,10 +254,15 @@ extension TandemPumpManager: ExclusiveDeviceControl {
     /// The pump ends every handshake with the key held. While taking, or for a controller the pump was lent
     /// to, that is another controller's pairing; for any other manager it stays a connection issue.
     func handshakeKeepsFailing() {
-        guard state.controlHandoff.isTaking || (state.adoptedFromAnotherController && state.controlHandoff.isHolding) else {
+        let wasHolding = state.controlHandoff.isHolding
+        guard state.controlHandoff.isTaking || (state.adoptedFromAnotherController && wasHolding) else {
             return
         }
         logger.error("The pump no longer takes this controller's key; it has to be paired again")
+        if wasHolding {
+            // A take after this controller's own release expects the borrower's pairing; this one did not.
+            state.foreignSessionDetectedAt = now
+        }
         requirePairing()
     }
 
@@ -205,6 +280,11 @@ extension TandemPumpManager: ExclusiveDeviceControl {
         state.pumpState.serverNonce = nil
         state.pumpState.pincode = nil
     }
+}
+
+public enum ControlReleaseRefusal: Equatable {
+    case bolusIsRunning
+    case deliveryIsUncertain
 }
 
 /// A scan callback and its timeout race to answer once.

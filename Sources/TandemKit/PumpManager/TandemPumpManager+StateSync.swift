@@ -290,6 +290,7 @@ extension TandemPumpManager {
     func applyBolusStatus(_ response: CurrentBolusStatusResponse) {
         noteRequestingRead(response)
         noteUntrackedBolus(response)
+        noteBolusUnderWay(response)
 
         if let dose = state.bolusDose, dose.isUnconfirmed, let bolusId = dose.bolusId,
            !confirmUnansweredBolus(dose, bolusId: bolusId, status: response)

@@ -268,6 +268,14 @@ final class StubPumpBluetooth: PumpBluetoothConnection {
         lock.unlock()
     }
 
+    private(set) var releaseLinkCount = 0
+
+    func releaseLink() {
+        lock.lock()
+        releaseLinkCount += 1
+        lock.unlock()
+    }
+
     func deactivate() {
         lock.lock()
         deactivateCount += 1

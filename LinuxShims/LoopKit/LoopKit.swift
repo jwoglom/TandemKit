@@ -398,6 +398,13 @@
 
     // MARK: - Pump Manager UI
 
+    public protocol PumpDeliveryOdometer {
+        var deliveredUnits: (units: Double, at: Date)? { get }
+        var deliveryPulseUnits: Double { get }
+        func refreshDeliveredUnits() async -> Bool
+        var bolusUnderWayEndsAt: Date? { get }
+    }
+
     @available(macOS 13.0, iOS 14.0, *) public protocol PumpManagerUI: PumpManager {
         #if canImport(UIKit)
             func pairingViewController(onFinished: @escaping (Result<Void, Error>) -> Void) -> UIViewController

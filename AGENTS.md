@@ -317,8 +317,10 @@ Watch are in [docs/trio-on-watch-mobi.md](docs/trio-on-watch-mobi.md).
   `.taking` (trying the key it holds) or `.needsPairing`. While released or needing a pairing nothing
   connects, reconnects or is sent, and `enactBolus` and `enactTempBasal` fail with `controlReleased` or
   `controlNeedsPairing` (`controlRefusal`), which `connectIfNeeded` checks ahead of a live session.
-- `releaseControl` finalizes what the host holds as `delete()` does, without the "Pump Removed" marker,
-  then drops the link. The pump keeps delivering, so a running temp is cut at the release with its
+- `releaseControl` refuses while a bolus this controller started has not been seen to end, or one is
+  unconfirmed (`releaseRefusal`): only this controller can follow it, and the host reads the refusal from
+  `isControlReleased` staying false. Otherwise it finalizes what the host holds as `delete()` does, without the
+  "Pump Removed" marker, then drops the link. The pump keeps delivering, so a running temp is cut at the release with its
   remainder a dose of its own. The key is kept: until someone else pairs, the pump still takes it.
 - `takeControl` tries that key. `jpakeFailureLimit` failed handshakes while `.taking` mean another
   controller paired, and the driver stops trying (`.needsPairing`). A pump still connected to the other
@@ -341,8 +343,23 @@ Watch are in [docs/trio-on-watch-mobi.md](docs/trio-on-watch-mobi.md).
 - The lender keeps its ledgers, so what the borrower gave reaches the host from the pump's history, under
   the pump's own identities, once it is back: late, and from history only, so everything in History
   backfill about a pump bolus read after the fact applies to the whole loan.
-- Still open: `PumpDeliveryOdometer` is not implemented, so a host that reconciles a loan by delivery
-  totals has nothing to check against. What iOS and watchOS keep of the Bluetooth bond across a re-pair,
+- A borrower holding the pump whose handshakes keep failing also sets `foreignSessionDetectedAt`
+  (persisted), and `refusesSessions` reads true until `takeControlLiftingRefusal` or a pairing. A lender's
+  failed take sets neither: after its own release the borrower's pairing is what it expects.
+- The pump enforces its one key, so `takeControl(supersedingAnotherControllerUntil:)` is `takeControl`
+  and there is no superseding window to keep or stop.
+- `setConnectsOnDemand(true)` (a watch, where every notification on an open link wakes the app): no
+  reconnect and no sync on the driver's own account, a command or read connects, and the link drops
+  `onDemandIdleDelay` after the last job or at `releaseLink()`. `ensureCurrentPumpData` then answers from
+  the last sync without a link up. Alarms show only at the next contact.
+- `PumpDeliveryOdometer` is a count of the pump's history by sequence number (`PumpDeliveryTotal`,
+  persisted), not a reading: `BolusCompleted` and `BolexCompleted` amounts, and 300 s at each BasalDelivery
+  record's `commandedRate`, less what the next record or a `PumpingSuspended` shows did not run. It counts
+  only inside a history pass that reached the pump's newest record, so it is whole through `readAt`, and a
+  bolus under way then is added at the pump's delivery rate. Records it can no longer read start it over
+  from zero, which a host auditing a loan sees as a total below the last. The export does not carry it:
+  the lender counts the loan itself, from the records, once it has the pump back.
+- Still open: a count that starts over from zero is not told apart from one that never moved. What iOS and watchOS keep of the Bluetooth bond across a re-pair,
   and whether a Mobi drops a connected controller when another pairs, are unconfirmed.
 
 ### History backfill and dose reporting
