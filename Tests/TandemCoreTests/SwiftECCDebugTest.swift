@@ -162,11 +162,10 @@ import XCTest
             print("🔍 Accessing jpake.role: \(jpake.role)")
             fflush(stdout)
 
-            // Try accessing domain.g directly
-            print("🔍 About to access jpake.domain.g...")
+            print("🔍 About to access jpake.curve.generator...")
             fflush(stdout)
-            let g = jpake.domain.g
-            print("🔍 Successfully accessed domain.g: \(g)")
+            let g = jpake.curve.generator
+            print("🔍 Successfully accessed the generator: \(g)")
             fflush(stdout)
 
             let result = jpake.getRound1()

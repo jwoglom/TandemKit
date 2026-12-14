@@ -4,7 +4,7 @@ public class JpakeAuthBuilder {
     private let log = TandemLogger(category: "JpakeAuthBuilder")
     private static var instance: JpakeAuthBuilder?
 
-    let cryptoProvider: SwiftECCJpakeProvider
+    let cryptoProvider: JpakeProvider
     public private(set) var sentMessages: [Message]
     public private(set) var receivedMessages: [Message]
     var step: JpakeStep
@@ -19,7 +19,7 @@ public class JpakeAuthBuilder {
     private var serverHashDigest4: Data?
     private var serverNonce4: Data?
 
-    init(provider: SwiftECCJpakeProvider, derivedSecret: Data?) {
+    init(provider: JpakeProvider, derivedSecret: Data?) {
         cryptoProvider = provider
         self.derivedSecret = derivedSecret
         step = Self.decideInitialStep(derivedSecret: derivedSecret)
@@ -28,7 +28,7 @@ public class JpakeAuthBuilder {
     }
 
     static func initializeWithPairingCode(_ pairingCode: String) -> JpakeAuthBuilder {
-        let provider = SwiftECCJpakeProvider(
+        let provider = JpakeProvider(
             pairingCode: pairingCode,
             derivedSecret: nil,
             rand: defaultRandom
@@ -37,7 +37,7 @@ public class JpakeAuthBuilder {
     }
 
     static func initializeWithDerivedSecret(pairingCode: String, derivedSecret: Data) -> JpakeAuthBuilder {
-        let provider = SwiftECCJpakeProvider(
+        let provider = JpakeProvider(
             pairingCode: pairingCode,
             derivedSecret: derivedSecret,
             rand: defaultRandom
@@ -48,7 +48,7 @@ public class JpakeAuthBuilder {
     static func initializeWithDerivedSecret(
         pairingCode _: String,
         derivedSecret: Data,
-        provider: SwiftECCJpakeProvider
+        provider: JpakeProvider
     ) -> JpakeAuthBuilder {
         instance = JpakeAuthBuilder(provider: provider, derivedSecret: derivedSecret)
         return instance!

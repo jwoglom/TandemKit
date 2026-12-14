@@ -34,15 +34,15 @@ import PackageDescription
 //
 // SwiftECC and BigInt call SecRandomCopyBytes unconditionally and do not
 // compile on Linux, so they are attached to Apple platforms only; swift-crypto
-// stands in for CryptoKit hashing and the JPAKE provider becomes a trapping
-// stub (SwiftECCJpakeProvider.swift).
+// stands in for CryptoKit hashing and JPAKE runs on NativeP256 in SwiftECC's
+// place (EcJpake.swift picks the curve).
 #if os(Linux)
 import Foundation
 
 // Tests/TandemKitIntegrationTests needs a running faketandem and the TANDEMKIT_VIRTUAL_PUMP flag,
 // without which it refuses to compile, so it is declared only when scripts/integration-test.sh (or
-// CI's virtual pump build) asks for it with TANDEMKIT_INTEGRATION_TESTS=1. Fresh JPAKE pairing is
-// compiled out here (SwiftECC does not build); everything else runs as on macOS.
+// CI's virtual pump build) asks for it with TANDEMKIT_INTEGRATION_TESTS=1. Its fresh JPAKE pairing
+// test is still compiled out here, behind canImport(SwiftECC); everything else runs as on macOS.
 let linuxIntegrationTests: [Target] = ProcessInfo.processInfo.environment["TANDEMKIT_INTEGRATION_TESTS"] == "1"
     ? [
         .testTarget(

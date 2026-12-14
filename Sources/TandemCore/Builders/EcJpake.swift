@@ -1,28 +1,27 @@
-// EC-JPAKE requires SwiftECC/BigInt, which are only present in the SwiftPM build
-// graph on Apple platforms (they do not compile on Linux). The type is therefore
-// gated to those platforms; on Linux the JPAKE path is provided by the stub in
-// SwiftECCJpakeProvider.swift, which traps if invoked.
-#if canImport(SwiftECC) && canImport(BigInt)
-import BigInt
 import Foundation
-import SwiftECC
 
-public final class EcJpake {
-    public enum Role {
+#if canImport(SwiftECC) && canImport(BigInt) && !os(watchOS)
+    typealias EcJpake = EcJpakeSession<SwiftECCJpakeCurve>
+#else
+    typealias EcJpake = EcJpakeSession<NativeJpakeCurve>
+#endif
+
+final class EcJpakeSession<Curve: JpakeCurve> {
+    enum Role {
         case client
         case server
     }
 
-    public typealias RandomBytesGenerator = (Int) -> Data
+    typealias RandomBytesGenerator = (Int) -> Data
 
-    private var xm1: BInt?
-    private var Xm1: Point?
-    private var xm2: BInt?
-    private var Xm2: Point?
-    private var Xp1: Point?
-    private var Xp2: Point?
-    private var Xp: Point?
-    private var s: BInt
+    private var xm1: Curve.Scalar?
+    private var Xm1: Curve.Point?
+    private var xm2: Curve.Scalar?
+    private var Xm2: Curve.Point?
+    private var Xp1: Curve.Point?
+    private var Xp2: Curve.Point?
+    private var Xp: Curve.Point?
+    private var s: Curve.Scalar
 
     private var hasPeerRound1 = false
     private var hasPeerRound2 = false
@@ -34,27 +33,13 @@ public final class EcJpake {
     let myId: Data
     let peerId: Data
     let rand: RandomBytesGenerator
+    let curve: Curve
 
-    private let domainInstance: Domain
-    private let domainGenerator: Point
-    private let domainOrder: BInt
-    private let domainOrderMinusOne: BInt
-
-    // Expose the cached domain for internal callers (e.g. tests)
-    var domain: Domain {
-        domainInstance
-    }
-
-    public init(role: Role, password: Data, random: @escaping RandomBytesGenerator) {
+    init(role: Role, password: Data, random: @escaping RandomBytesGenerator) {
         self.role = role
         rand = random
-        s = BInt(magnitude: [UInt8](password))
-
-        let domain = Domain.instance(curve: .EC256r1)
-        domainInstance = domain
-        domainGenerator = domain.g
-        domainOrder = domain.order
-        domainOrderMinusOne = domain.order - 1
+        curve = Curve()
+        s = curve.scalar(magnitude: password)
 
         if role == .client {
             myId = Data("client".utf8)
@@ -65,71 +50,47 @@ public final class EcJpake {
         }
     }
 
-    public func getRound1() -> Data {
+    func getRound1() -> Data {
         if let data = myRound1 {
             return data
         }
 
         var out = Data()
-        let kp1 = genKeyPair(domainGenerator)
+        let kp1 = genKeyPair(curve.generator)
         xm1 = kp1.priv
         Xm1 = kp1.pub
 
         writePoint(Xm1!, to: &out)
-        writeZkp(&out, base: domainGenerator, x: xm1!, X: Xm1!, id: myId)
+        writeZkp(&out, base: curve.generator, x: xm1!, X: Xm1!, id: myId)
 
-        let kp2 = genKeyPair(domainGenerator)
+        let kp2 = genKeyPair(curve.generator)
         xm2 = kp2.priv
         Xm2 = kp2.pub
 
         writePoint(Xm2!, to: &out)
-        writeZkp(&out, base: domainGenerator, x: xm2!, X: Xm2!, id: myId)
+        writeZkp(&out, base: curve.generator, x: xm2!, X: Xm2!, id: myId)
 
         myRound1 = out
         return out
     }
 
-    func getRound1_original() -> Data {
-        if let data = myRound1 {
-            return data
-        }
-
-        let g = domain.g
-        var out = Data()
-        let kp1 = genKeyPair(g)
-
-        xm1 = kp1.priv
-        Xm1 = kp1.pub
-        writePoint(Xm1!, to: &out)
-        writeZkp(&out, base: domain.g, x: xm1!, X: Xm1!, id: myId)
-
-        let kp2 = genKeyPair(domain.g)
-        xm2 = kp2.priv
-        Xm2 = kp2.pub
-        writePoint(Xm2!, to: &out)
-        writeZkp(&out, base: domain.g, x: xm2!, X: Xm2!, id: myId)
-
-        myRound1 = out
-        return out
-    }
-
-    public func readRound1(_ data: Data) {
+    func readRound1(_ data: Data) {
         precondition(!hasPeerRound1, "Invalid protocol state")
         var r = DataReader(data)
         Xp1 = readPoint(&r)
-        readZkp(&r, base: domainGenerator, X: Xp1!, id: peerId)
+        readZkp(&r, base: curve.generator, X: Xp1!, id: peerId)
         Xp2 = readPoint(&r)
-        readZkp(&r, base: domainGenerator, X: Xp2!, id: peerId)
+        readZkp(&r, base: curve.generator, X: Xp2!, id: peerId)
         hasPeerRound1 = true
     }
 
-    public func getRound2() -> Data {
+    func getRound2() -> Data {
         if let data = myRound2 { return data }
         precondition(hasPeerRound1 && myRound1 != nil, "Invalid protocol state")
         var out = Data()
-        let G = try! domain.addPoints(try! domain.addPoints(Xp1!, Xp2!), Xm1!)
+        let G = curve.add(curve.add(Xp1!, Xp2!), Xm1!)
         let xm = mulSecret(xm2!, s, negate: false)
-        let Xm = try! domain.multiplyPoint(G, xm)
+        let Xm = curve.multiply(G, by: xm)
         if role == .server {
             writeCurveId(to: &out)
         }
@@ -139,56 +100,52 @@ public final class EcJpake {
         return out
     }
 
-    public func readRound2(_ data: Data) {
+    func readRound2(_ data: Data) {
         precondition(!hasPeerRound2 && hasPeerRound1 && myRound1 != nil, "Invalid protocol state")
         var r = DataReader(data)
         if role == .client {
             readCurveId(&r)
         }
-        let G = try! domain.addPoints(try! domain.addPoints(Xm1!, Xm2!), Xp1!)
+        let G = curve.add(curve.add(Xm1!, Xm2!), Xp1!)
         Xp = readPoint(&r)
         readZkp(&r, base: G, X: Xp!, id: peerId)
         hasPeerRound2 = true
     }
 
-    public func deriveSecret() -> Data {
+    func deriveSecret() -> Data {
         if let d = derivedSecret { return d }
         precondition(hasPeerRound2, "Invalid protocol state")
         let xm2s = mulSecret(xm2!, s, negate: true)
-        let tmp = try! domain.multiplyPoint(Xp2!, xm2s)
-        let K = try! domain.multiplyPoint(try! domain.addPoints(Xp!, tmp), xm2!)
-        let encoded = try! domain.encodePoint(K)
-        let xCoord = Data(encoded.dropFirst(1).prefix(32))
+        let tmp = curve.multiply(Xp2!, by: xm2s)
+        let K = curve.multiply(curve.add(Xp!, tmp), by: xm2!)
+        let xCoord = Data(curve.encode(K).dropFirst(1).prefix(32))
         derivedSecret = SHA256.hash(xCoord)
         return derivedSecret!
     }
 
     // MARK: - ZKP helpers
 
-    private func readZkp(_ reader: inout DataReader, base: Point, X: Point, id: Data) {
+    private func readZkp(_ reader: inout DataReader, base: Curve.Point, X: Curve.Point, id: Data) {
         let V = readPoint(&reader)
         let r = readNum(&reader)
         let h = zkpHash(base: base, V: V, X: X, id: id)
-        let lhs = try! domain.addPoints(
-            try! domain.multiplyPoint(base, r),
-            try! domain.multiplyPoint(X, h.mod(domainOrder))
-        )
+        let lhs = curve.add(curve.multiply(base, by: r), curve.multiply(X, by: h))
         precondition(lhs == V, "Validation failed")
     }
 
-    private func writeZkp(_ out: inout Data, base: Point, x: BInt, X: Point, id: Data) {
+    private func writeZkp(_ out: inout Data, base: Curve.Point, x: Curve.Scalar, X: Curve.Point, id: Data) {
         let kp = genKeyPair(base)
         let v = kp.priv
         let V = kp.pub
 
         let h = zkpHash(base: base, V: V, X: X, id: id)
-        let r = (v - x * h).mod(domainOrder)
+        let r = curve.subtract(v, curve.multiply(x, h))
 
         writePoint(V, to: &out)
         writeNum(r, to: &out)
     }
 
-    private func zkpHash(base: Point, V: Point, X: Point, id: Data) -> BInt {
+    private func zkpHash(base: Curve.Point, V: Curve.Point, X: Curve.Point, id: Data) -> Curve.Scalar {
         var out = Data()
         writeZkpHashPoint(base, to: &out)
         writeZkpHashPoint(V, to: &out)
@@ -196,43 +153,42 @@ public final class EcJpake {
         out.appendUInt32BE(UInt32(id.count))
         out.append(id)
 
-        let h = SHA256.hash(out)
-        let result = BInt(magnitude: [UInt8](h)).mod(domainOrder)
-        return result
+        return curve.scalar(magnitude: SHA256.hash(out))
     }
 
-    private func writeZkpHashPoint(_ point: Point, to out: inout Data) {
-        let enc = try! domain.encodePoint(point)
+    private func writeZkpHashPoint(_ point: Curve.Point, to out: inout Data) {
+        let enc = curve.encode(point)
         out.appendUInt32BE(UInt32(enc.count))
         out.append(contentsOf: enc)
     }
 
     // MARK: - Encoding helpers
 
-    private func writePoint(_ p: Point, to out: inout Data) {
-        let enc = try! domain.encodePoint(p)
+    private func writePoint(_ p: Curve.Point, to out: inout Data) {
+        let enc = curve.encode(p)
         precondition(enc.count < 256, "Encoded point too long")
         out.appendUInt8(UInt8(enc.count))
         out.append(contentsOf: enc)
     }
 
-    private func readPoint(_ reader: inout DataReader) -> Point {
+    private func readPoint(_ reader: inout DataReader) -> Curve.Point {
         let len = Int(reader.readUInt8())
-        let bytes = reader.read(len)
-        return try! domain.decodePoint([UInt8](bytes))
+        guard let point = curve.decode([UInt8](reader.read(len))) else {
+            preconditionFailure("Invalid point")
+        }
+        return point
     }
 
-    private func writeNum(_ n: BInt, to out: inout Data) {
-        let enc = n.asMagnitudeBytes()
+    private func writeNum(_ n: Curve.Scalar, to out: inout Data) {
+        let enc = curve.magnitudeBytes(n)
         precondition(enc.count < 256, "Integer too long")
         out.appendUInt8(UInt8(enc.count))
         out.append(contentsOf: enc)
     }
 
-    private func readNum(_ reader: inout DataReader) -> BInt {
+    private func readNum(_ reader: inout DataReader) -> Curve.Scalar {
         let len = Int(reader.readUInt8())
-        let bytes = reader.read(len)
-        return BInt(magnitude: [UInt8](bytes))
+        return curve.scalar(magnitude: reader.read(len))
     }
 
     private func writeCurveId(to out: inout Data) {
@@ -249,24 +205,14 @@ public final class EcJpake {
 
     // MARK: - Math helpers
 
-    private func genKeyPair(_ G: Point) -> (priv: BInt, pub: Point) {
-        let priv = randomScalar()
-        let pub = try! domain.multiplyPoint(G, priv)
-        return (priv, pub)
+    private func genKeyPair(_ G: Curve.Point) -> (priv: Curve.Scalar, pub: Curve.Point) {
+        let priv = curve.privateKey(magnitude: rand(32))
+        return (priv, curve.multiply(G, by: priv))
     }
 
-    private func randomScalar() -> BInt {
-        var n = BInt(magnitude: [UInt8](rand(32)))
-        n = n % domainOrderMinusOne + 1
-        return n
-    }
-
-    private func mulSecret(_ X: BInt, _ S: BInt, negate: Bool) -> BInt {
-        var b = BInt(magnitude: [UInt8](rand(16)))
-        b = b * domainOrder + S
-        var R = X * b
-        if negate { R = -R }
-        return R.mod(domainOrder)
+    private func mulSecret(_ X: Curve.Scalar, _ S: Curve.Scalar, negate: Bool) -> Curve.Scalar {
+        let R = curve.multiply(X, curve.blind(S, with: rand(16)))
+        return negate ? curve.negate(R) : R
     }
 }
 
@@ -274,9 +220,12 @@ public final class EcJpake {
 
 private struct DataReader {
     private let data: Data
-    private var idx: Int = 0
+    private var idx: Int
 
-    init(_ data: Data) { self.data = data }
+    init(_ data: Data) {
+        self.data = data
+        idx = data.startIndex
+    }
 
     mutating func read(_ count: Int) -> Data {
         let end = idx + count
@@ -309,5 +258,3 @@ private extension Data {
         Swift.withUnsafeBytes(of: &be) { append(contentsOf: $0) }
     }
 }
-
-#endif

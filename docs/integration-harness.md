@@ -35,8 +35,9 @@ On Linux the same script runs the suite under `swift test` instead, built with
 simulator. Filter with `--filter`, e.g. `scripts/integration-test.sh test --filter
 TandemKitIntegrationTests.BolusIntegrationTests`. Differences from macOS:
 
-- Fresh JPAKE pairing (`PairingIntegrationTests`) is compiled out, since SwiftECC does not build
-  and the JPAKE provider is a trapping stub; the rest pair with a seeded long-term key as on macOS.
+- Fresh JPAKE pairing (`PairingIntegrationTests`) is still compiled out behind `canImport(SwiftECC)`,
+  from when the JPAKE provider was a trapping stub here; it now runs on `NativeP256`. The rest pair
+  with a seeded long-term key as on macOS.
 - swift-corelibs-xctest has no `XCTExpectFailure` or `XCTAttachment`.
   `LinuxExpectedFailure.swift` supplies a strict `XCTExpectFailure`, and each test's request log
   is written to `LOG_DIR/request-logs/` instead of being attached. The stand-in carries on past an
