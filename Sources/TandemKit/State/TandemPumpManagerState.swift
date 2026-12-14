@@ -235,6 +235,7 @@ public struct TandemPumpManagerState: RawRepresentable, Equatable, CustomDebugSt
               lhs.adoptedFromAnotherController == rhs.adoptedFromAnotherController,
               lhs.foreignSessionDetectedAt == rhs.foreignSessionDetectedAt,
               lhs.deliveryOdometer == rhs.deliveryOdometer,
+              lhs.bolusUnderWay == rhs.bolusUnderWay,
               lhs.pumpClockAnchors == rhs.pumpClockAnchors,
               lhs.heldHistory == rhs.heldHistory,
               lhs.bolusReportLedger == rhs.bolusReportLedger,

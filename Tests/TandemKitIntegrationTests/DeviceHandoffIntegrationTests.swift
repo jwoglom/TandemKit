@@ -30,6 +30,8 @@ final class DeviceHandoffIntegrationTests: ConformanceTestCase {
             _ = try? done.wait("watch teardown", timeout: 40)
         }
         watch = nil
+        TandemBluetoothManager.onDemandIdleDelay = .seconds(10)
+        try? harness?.client.setState(["basal_cycle_enabled": false])
         try super.tearDownWithError()
     }
 
@@ -39,6 +41,7 @@ final class DeviceHandoffIntegrationTests: ConformanceTestCase {
         try harness.client.setState(["basal_rate": 1.0])
         var state = TandemPumpManagerState(rawValue: [:])
         state.bolusReportLedger = BolusReportLedger(trackingSince: clock.now)
+        state.featureFlags[.deviceHandoff] = true
         state.insulinType = .novolog
         state.onboarded = true
         state.basalRateSchedule = try XCTUnwrap(BasalRateSchedule(dailyItems: [RepeatingScheduleValue(startTime: 0, value: 1.0)]))
@@ -105,6 +108,23 @@ final class DeviceHandoffIntegrationTests: ConformanceTestCase {
     private func finalizedBolusRaws(_ driver: FaketandemHarness.Driver) -> [Data] {
         var seen = Set<Data>()
         return driver.bolusEvents.filter { $0.dose?.isMutable == false }.map(\.raw).filter { seen.insert($0).inserted }
+    }
+
+    /// As a host auditing a loan reads it: a sync, and the history pass behind it.
+    private func deliveredTotal(_ driver: FaketandemHarness.Driver) throws -> Double {
+        let refreshed = ResultBox<Bool>()
+        Task { refreshed.set(await driver.manager.refreshDeliveredUnits()) }
+        XCTAssertTrue(try refreshed.wait("the delivered total's refresh", timeout: 120), "the refresh must count through the pump's newest record")
+        driver.drainDelegate()
+        return try XCTUnwrap(driver.manager.deliveredUnits).units
+    }
+
+    private func pairAgain(_ phone: FaketandemHarness.Driver) throws {
+        phone.manager.takeControl()
+        try IntegrationWait.until("the pump to refuse the phone's replaced key", timeout: 90) {
+            phone.manager.state.controlHandoff.needsPairing
+        }
+        XCTAssertNil(try pairToTake(phone))
     }
 
     private func logMark() throws -> Int {
@@ -258,5 +278,105 @@ final class DeviceHandoffIntegrationTests: ConformanceTestCase {
         }
         XCTAssertEqual(relaunched.manager.connectionIssue, .pairedElsewhere)
         XCTAssertFalse(try harness.client.snapshot().auth.authenticated)
+    }
+
+    // MARK: - The loan
+
+    func testTheLendersDeliveredTotalCountsWhatTheBorrowerGave() throws {
+        let phone = try stagePhone()
+        _ = try bolus(phone, units: 0.4)
+        let lent = try deliveredTotal(phone)
+        try clock.advanceBoth(seconds: .minutes(2), ticks: 2)
+
+        try release(phone)
+        let watch = try adoptOnWatch(from: phone)
+        XCTAssertNil(watch.manager.deliveredUnits, "the lender's total is not the borrower's to carry")
+        XCTAssertNil(try pairToTake(watch))
+        let taken = try deliveredTotal(watch)
+        try clock.advanceBoth(seconds: .minutes(1), ticks: 1)
+        _ = try bolus(watch, units: 0.6)
+        XCTAssertEqual(try deliveredTotal(watch) - taken, 0.6, accuracy: 0.0005, "the borrower counts its own bolus")
+        try clock.advanceBoth(seconds: .minutes(2), ticks: 2)
+        try release(watch)
+
+        try pairAgain(phone)
+
+        XCTAssertEqual(try deliveredTotal(phone) - lent, 0.6, accuracy: 0.0005, "one refresh after the loan counts all of it")
+    }
+
+    func testTheDeliveredTotalCountsTheBasalCyclesOfALoan() throws {
+        let phone = try stagePhone()
+        try harness.client.setState(["basal_cycle_enabled": true])
+        let lent = try deliveredTotal(phone)
+        let lentAt = clock.now
+
+        try release(phone)
+        let watch = try adoptOnWatch(from: phone)
+        XCTAssertNil(try pairToTake(watch))
+        _ = try deliveredTotal(watch)
+        try clock.advanceBoth(seconds: .minutes(16), ticks: 16)
+        _ = try bolus(watch, units: 0.6)
+        try clock.advanceBoth(seconds: .minutes(6), ticks: 6)
+        try release(watch)
+
+        try pairAgain(phone)
+
+        let basal = clock.now.timeIntervalSince(lentAt) / 3600
+        // Each BasalDelivery record counts its whole cycle, so the ends are a cycle apart at most.
+        XCTAssertEqual(try deliveredTotal(phone) - lent, 0.6 + basal, accuracy: 0.09)
+    }
+
+    func testAReleaseIsRefusedUntilTheBolusThisControllerStartedHasEnded() throws {
+        let phone = try stagePhone()
+        let started = ResultBox<PumpManagerError?>()
+        phone.manager.enactBolus(decisionId: nil, units: 1.0, activationType: .manualNoRecommendation) { started.set($0) }
+        XCTAssertNil(try started.wait("enactBolus completion", timeout: commandTimeout))
+        let bolusId = try harness.client.snapshot().bolus.bolusId
+
+        phone.manager.releaseControl()
+
+        XCTAssertEqual(phone.manager.releaseRefusal, .bolusIsRunning)
+        XCTAssertFalse(phone.manager.isControlReleased)
+        XCTAssertTrue(try harness.client.snapshot().connection.connected, "a refused release keeps the link")
+
+        try advanceUntilBolusFinishes(bolusId: bolusId)
+        _ = try harness.sync(phone)
+        try waitForBackfill(phone)
+        XCTAssertNil(phone.manager.releaseRefusal)
+        try release(phone)
+        XCTAssertTrue(phone.manager.isControlReleased)
+        XCTAssertEqual(finalizedBolusRaws(phone).count, 1)
+    }
+
+    func testOnDemandTheLinkIsUpOnlyWhileThereIsSomethingToSend() throws {
+        let phone = try stagePhone()
+        TandemBluetoothManager.onDemandIdleDelay = .seconds(2)
+        phone.manager.setConnectsOnDemand(true)
+
+        XCTAssertNotNil(try harness.sync(phone))
+        try IntegrationWait.until("the idle link to drop", timeout: 30) {
+            try !self.harness.client.snapshot().connection.connected
+        }
+        try clock.advanceBoth(seconds: .minutes(1), ticks: 1)
+        let mark = try logMark()
+        Thread.sleep(forTimeInterval: 8)
+        XCTAssertFalse(try harness.client.snapshot().connection.connected, "nothing reconnects on its own")
+        XCTAssertTrue(try harness.requestLog(since: mark).filter(\.isRequest).isEmpty)
+
+        let read = ResultBox<Date?>()
+        phone.manager.readStatusIfOlder(than: 30) { read.set($0) }
+        XCTAssertNotNil(try read.wait("the status read", timeout: 120))
+        XCTAssertFalse(try harness.requestLog(since: mark).filter(\.isRequest).isEmpty, "an old status is read from the pump")
+        phone.manager.releaseLink()
+        try IntegrationWait.until("the released link to drop", timeout: 10) {
+            try !self.harness.client.snapshot().connection.connected
+        }
+
+        try clock.advanceBoth(seconds: .minutes(1), ticks: 1)
+        _ = try bolus(phone, units: 0.3)
+        try IntegrationWait.until("the link to drop after the bolus", timeout: 30) {
+            try !self.harness.client.snapshot().connection.connected
+        }
+        XCTAssertEqual(finalizedBolusRaws(phone).count, 1)
     }
 }

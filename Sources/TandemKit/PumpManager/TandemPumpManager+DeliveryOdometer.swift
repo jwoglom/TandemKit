@@ -47,7 +47,7 @@ extension TandemPumpManager: PumpDeliveryOdometer {
         let synced: Date? = await withCheckedContinuation { continuation in
             syncPumpData { continuation.resume(returning: $0) }
         }
-        guard synced != nil, state.featureFlags.historyBackfill else {
+        guard synced != nil, state.featureFlags.historyBackfill, countsDelivery else {
             return false
         }
         let deadline = Date().addingTimeInterval(deliveryRefreshTimeout)
@@ -81,21 +81,34 @@ extension TandemPumpManager: PumpDeliveryOdometer {
         )
     }
 
+    /// A total once started is kept up with the flag off, since a loan made under it may still be out.
+    var countsDelivery: Bool {
+        state.featureFlags.deviceHandoff || state.adoptedFromAnotherController || state.deliveryOdometer != nil
+    }
+
     /// Inside a history pass, once it has read the store.
     func advanceDeliveryOdometer(
         after outcome: HistoryBackfillCoordinator.TickOutcome,
         pumpSerial serial: HistoryLogSyncIdentifier.PumpSerial
     ) {
-        guard outcome.readsThroughPumpEnd, let covered = outcome.sessionCovered else {
+        guard countsDelivery, let pumpEnd = outcome.pumpSequenceRange?.upperBound else {
             return
         }
-        guard var total = state.deliveryOdometer, total.pumpSerial == serial.rawValue else {
-            startDeliveryOdometer(at: covered.upperBound, outcome: outcome, pumpSerial: serial)
-            return
-        }
-        guard total.throughSequenceNum < covered.upperBound else {
+        let counted = state.deliveryOdometer.flatMap { $0.pumpSerial == serial.rawValue ? $0 : nil }
+        if var total = counted, total.throughSequenceNum >= pumpEnd {
             total.readAt = outcome.startedAt
             state.deliveryOdometer = total
+            return
+        }
+        guard outcome.readsThroughPumpEnd, let covered = outcome.sessionCovered else {
+            // A pass reads nothing while the pump's newest record is under a floor, as it is right after a pairing.
+            if counted == nil, outcome.bookkeeping.readable(pumpEnd ... pumpEnd) == nil {
+                startDeliveryOdometer(at: pumpEnd, outcome: outcome, pumpSerial: serial)
+            }
+            return
+        }
+        guard var total = counted else {
+            startDeliveryOdometer(at: covered.upperBound, outcome: outcome, pumpSerial: serial)
             return
         }
         let uncounted = (total.throughSequenceNum + 1) ... covered.upperBound

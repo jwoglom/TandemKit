@@ -34,6 +34,14 @@ on:
         description: "Trio fork trio_ref is on, such as one carrying TandemKit (default: nightscout/Trio)"
         required: false
         default: ""
+      trio_unit_tests:
+        description: "Trio's own unit tests to run in the trio job, space-separated (TrioTests/SomeSuite); blank runs none"
+        required: false
+        default: ""
+      trio_watch_archs:
+        description: "Architectures to build Trio's Watch app for in the trio job, space-separated (arm64 arm64_32); blank builds none"
+        required: false
+        default: ""
       loop_ref:
         description: "LoopKit/LoopWorkspace branch/tag/SHA for the loop job (default: feat/tandem-next-dev)"
         required: false
@@ -467,6 +475,19 @@ jobs:
 
       - name: Check that the Trio tests actually ran
         run: TandemKit/scripts/ci/check-test-count.py "${LOG_DIR}/xcodebuild.log" --label TrioIntegrationTests --no-skips
+
+      # Nothing else compiles a Trio branch's own tests against this TandemKit.
+      - name: Run the Trio unit tests named in trio_unit_tests
+        if: ${{ !cancelled() && inputs.trio_unit_tests != '' }}
+        env:
+          TRIO_UNIT_TESTS: ${{ inputs.trio_unit_tests }}
+        run: TandemKit/scripts/ci/trio-unit-tests.sh
+
+      - name: Build Trio's Watch app for the architectures in trio_watch_archs
+        if: ${{ !cancelled() && inputs.trio_watch_archs != '' }}
+        env:
+          TRIO_WATCH_ARCHS: ${{ inputs.trio_watch_archs }}
+        run: TandemKit/scripts/ci/trio-watch-build.sh
 
       - name: Upload logs, results and Trio's store (on failure)
         if: failure()

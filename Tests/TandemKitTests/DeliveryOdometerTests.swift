@@ -17,6 +17,7 @@ import XCTest
         clock = ManualClock(Date(timeIntervalSinceReferenceDate: 700_000_000))
         let schedule = BasalRateSchedule(dailyItems: [RepeatingScheduleValue(startTime: 0, value: 1.0)])!
         var state = TandemPumpManagerState(basalRateSchedule: schedule, maxBasalRateUnitsPerHour: 3, maxBolusUnits: 8)
+        state.featureFlags[.deviceHandoff] = true
         state.onboarded = true
         state.pumpState.derivedSecret = Data(repeating: 0x5A, count: 32)
         state.pumpState.pumpSerial = Self.pumpSerial
@@ -119,6 +120,46 @@ import XCTest
         XCTAssertEqual(manager.deliveredUnits?.at, clock.now)
     }
 
+    private func passReadingNothing(pumpEnd: UInt32, floor: UInt32?) {
+        var bookkeeping = HistoryBackfillState(pumpSerial: Self.pumpSerial, watermark: pumpEnd)
+        bookkeeping.preServiceThroughSequenceNum = floor
+        manager.advanceDeliveryOdometer(
+            after: HistoryBackfillCoordinator.TickOutcome(
+                bookkeeping: bookkeeping,
+                rangesRead: [],
+                sessionCovered: nil,
+                isDeepBackfillComplete: true,
+                emitFloor: .distantPast,
+                startedAt: clock.now,
+                pumpSequenceRange: 1 ... pumpEnd
+            ),
+            pumpSerial: serial
+        )
+    }
+
+    func testTheCountStartsAtAFloorThatHoldsThePumpsNewestRecord() {
+        // As right after a pairing, when everything in the pump is from before it.
+        passReadingNothing(pumpEnd: 140, floor: 140)
+
+        XCTAssertEqual(manager.deliveredUnits?.units, 0)
+        XCTAssertEqual(manager.state.deliveryOdometer?.throughSequenceNum, 140)
+    }
+
+    func testNoCountStartsFromAPassThatReadNothingAboveTheFloor() {
+        passReadingNothing(pumpEnd: 140, floor: 120)
+
+        XCTAssertNil(manager.deliveredUnits)
+    }
+
+    func testAPassWithNothingToReadMovesTheReadTimeOfATotalAtThePumpsNewestRecord() {
+        startCounting(at: 140)
+        clock.advance(by: .minutes(5))
+
+        passReadingNothing(pumpEnd: 140, floor: nil)
+
+        XCTAssertEqual(manager.deliveredUnits?.at, clock.now)
+    }
+
     func testAPassThatStopsShortOfThePumpsNewestRecordCountsNothing() {
         startCounting()
         let before = manager.deliveredUnits?.at
@@ -188,6 +229,32 @@ import XCTest
         manager.noteBolusUnderWay(CurrentBolusStatusResponse(statusId: 0, bolusId: 0, timestamp: 0, requestedVolume: 0, bolusSourceId: 0, bolusTypeBitmask: 0))
 
         XCTAssertNil(manager.bolusUnderWayEndsAt)
+    }
+
+    func testNothingIsCountedWhileHandOffHasNeverBeenOn() {
+        manager.state.featureFlags[.deviceHandoff] = false
+
+        startCounting()
+
+        XCTAssertNil(manager.state.deliveryOdometer)
+    }
+
+    func testATotalAlreadyStartedIsKeptUpWithHandOffTurnedOff() {
+        startCounting()
+        manager.state.featureFlags[.deviceHandoff] = false
+
+        pass(storing: [bolus(101, id: 7, delivered: 1.5)], covering: 100 ... 101)
+
+        XCTAssertEqual(manager.deliveredUnits?.units, 1.5)
+    }
+
+    func testAManagerBuiltFromAnExportCountsWithHandOffOff() {
+        manager.state.featureFlags[.deviceHandoff] = false
+        manager.state.adoptedFromAnotherController = true
+
+        startCounting()
+
+        XCTAssertEqual(manager.deliveredUnits?.units, 0)
     }
 
     func testAnotherPumpsTotalIsNotThisPumps() {

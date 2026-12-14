@@ -135,7 +135,26 @@ BigInt does not compile where `Int` is 32 bits, so the JPAKE curve math moves of
 
 ### What is built
 
-_Filled in as the work lands; see the results table._
+**TandemKit.** Everything in the table above but the last row, with unit tests on a stubbed link
+(`PumpDeliveryTotalTests`, `DeliveryOdometerTests`, `DeviceHandoffTests`) and scenarios against faketandem
+(`DeviceHandoffIntegrationTests`): the lender's total counts what the borrower gave, boluses and basal cycles; a release
+is refused until the bolus this controller started has ended; on demand, the link is up only while there is something
+to send. The total is counted only once `deviceHandoff` has been on, or in a manager built from an export.
+
+**Trio** (`cc/epic-wozniak-1ze4c9`, built with `TRIO_ON_WATCH = YES` in the fork's `ConfigOverride.xcconfig`, which is
+not for a branch that ships):
+- Watch: `TandemPumpManager` is a `LoanPump`, built from the grant's export and restored from the loan record,
+  connecting on demand. The loan's status page asks for the pairing and opens the number pad; no cycle runs until the
+  kit holds the pump. The prototype's own page, its model and its phone query are gone.
+- Phone: `TandemPumpManager` is a `LoanablePump` while `deviceHandoff` is on or a loan is out. `take` waits for the
+  kit while it tries its key, the home banner and the Take Back sheet send the user to "Hand off pump" to pair, and
+  `deviceManagerControlDidBecomeReady` finishes the take-back.
+- Simulator only, so the harness can run a loan with no sensor and no entitlement: the watch loops on the phone's
+  readings where the phone shares no Dexcom G7, and notifications count as allowed without the time-sensitive setting.
+  A device build has neither.
+
+Not built: the three gaps above; the loan's texts say "pod" or "patch" for a Tandem pump; the watch still learns that
+the phone paired again only from three refused handshakes, which on demand is three cycles.
 
 ## How Trio on Watch works
 

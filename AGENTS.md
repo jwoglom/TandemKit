@@ -357,8 +357,10 @@ Watch are in [docs/trio-on-watch-mobi.md](docs/trio-on-watch-mobi.md).
   record's `commandedRate`, less what the next record or a `PumpingSuspended` shows did not run. It counts
   only inside a history pass that reached the pump's newest record, so it is whole through `readAt`, and a
   bolus under way then is added at the pump's delivery rate. Records it can no longer read start it over
-  from zero, which a host auditing a loan sees as a total below the last. The export does not carry it:
-  the lender counts the loan itself, from the records, once it has the pump back.
+  from zero, which a host auditing a loan sees as a total below the last. The export gives the total as a
+  reading and not the count: the lender counts the loan itself, from the records, once it has the pump
+  back. Nothing is counted until `deviceHandoff` has been on (`countsDelivery`), or a manager is built
+  from an export.
 - Still open: a count that starts over from zero is not told apart from one that never moved. What iOS and watchOS keep of the Bluetooth bond across a re-pair,
   and whether a Mobi drops a connected controller when another pairs, are unconfirmed.
 
