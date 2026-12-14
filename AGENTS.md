@@ -62,8 +62,21 @@ Linux workflow's `harmonize` job runs it. Don't add to a rule's baseline to get 
 
 ### LoopKit and Linux
 Linux builds compile against the fakes in `LinuxShims/`, which can drift from the real LoopKit; read
-`LinuxShims/README.md` before adding to one. Fresh JPAKE pairing (and its tests) run only on Apple
-platforms.
+`LinuxShims/README.md` before adding to one.
+
+### JPAKE curve math
+`EcJpakeSession` is generic over a `JpakeCurve`, and the `EcJpake` typealias picks one: `SwiftECCJpakeCurve`
+on iOS and macOS, `NativeJpakeCurve` wherever SwiftECC is not used. That is Linux, where SwiftECC and BigInt
+do not build, and watchOS, where BigInt does not compile for `arm64_32`: `NativeP256` works in 64-bit limbs
+and does not depend on the width of `Int`. So JPAKE and its unit tests run on Linux; the fresh pairing
+integration test is still compiled out there, behind `canImport(SwiftECC)`.
+
+The two curves must write the same bytes for the same random bytes. `NativeP256Vectors`, printed by
+`scripts/jpake-reference-vectors.py`, holds each to a Python reference, and `JpakeCurveAgreementTests`
+holds them to each other where SwiftECC builds. `NativeP256KnownAnswers` is also compiled into
+`JpakeMathCheck/`, which `scripts/jpake-32bit-check.sh` builds for wasm32 and runs where `Int` is 32 bits
+(the `jpake-32bit` job in `.github/workflows/linux.yml`), so it uses no XCTest: a check that needs XCTest
+goes in `NativeP256Tests`.
 
 ## Driver behaviour
 Rules that are easy to break without noticing. The overall design is in
