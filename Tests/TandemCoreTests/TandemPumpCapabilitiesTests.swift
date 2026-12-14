@@ -59,9 +59,14 @@ final class TandemPumpCapabilitiesTests: XCTestCase {
         XCTAssertEqual(TandemPumpCapabilities.milliunits(0), 0)
     }
 
+    func testMilliunitsOfAPumpFieldAtItsMaximumIsTheFieldsValue() {
+        XCTAssertEqual(TandemPumpCapabilities.milliunits(Double(UInt32.max) / 1000), 4_294_967_295)
+        XCTAssertEqual(TandemPumpCapabilities.milliunits(Double(UInt32(Int32.max) + 1) / 1000), 2_147_483_648)
+    }
+
     func testMilliunitsIsExactOnEveryGridRate() {
         for (index, rate) in TandemPumpCapabilities.supportedBasalRates.enumerated() where index > 0 {
-            XCTAssertEqual(TandemPumpCapabilities.milliunits(rate), 90 + index * 10, "\(rate)")
+            XCTAssertEqual(TandemPumpCapabilities.milliunits(rate), Int64(90 + index * 10), "\(rate)")
         }
     }
 
@@ -104,7 +109,7 @@ final class TandemPumpCapabilitiesTests: XCTestCase {
                 let rate = TandemPumpCapabilities.roundToSupportedBasalRate(baseline * Double(percent) / 100)
                 let gridMilliunits = baselineMilliunits * percent / 1000 * 10
                 let expected = gridMilliunits < 100 ? 0 : min(gridMilliunits, 15000)
-                if TandemPumpCapabilities.milliunits(rate) != expected {
+                if TandemPumpCapabilities.milliunits(rate) != Int64(expected) {
                     mismatches.append("\(percent)% of \(baseline) -> \(rate), expected \(expected) mU")
                 }
             }

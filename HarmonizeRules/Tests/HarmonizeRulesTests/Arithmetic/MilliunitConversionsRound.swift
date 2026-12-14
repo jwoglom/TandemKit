@@ -45,7 +45,7 @@ final class MilliunitConversionsRound: XCTestCase {
             """,
         fixHint: "Use TandemPumpCapabilities.milliunits(_:) for an insulin amount, or round before converting: Int((x * 1000).rounded()).",
         badExample: "FillCannulaRequest(primeSizeMilliUnits: Int(amount * 1000))",
-        goodExample: "FillCannulaRequest(primeSizeMilliUnits: TandemPumpCapabilities.milliunits(amount))"
+        goodExample: "FillCannulaRequest(primeSizeMilliUnits: Int(TandemPumpCapabilities.milliunits(amount)))"
     )
 }
 

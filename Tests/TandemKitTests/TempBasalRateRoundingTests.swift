@@ -67,7 +67,7 @@ import XCTest
 
     /// The grid rate a given percent delivers, by integer arithmetic on the pump's milliunits.
     private func rate(percent: Int, baseline: Double) -> Double {
-        let gridMilliunits = TandemPumpCapabilities.milliunits(baseline) * percent / 1000 * 10
+        let gridMilliunits = TandemPumpCapabilities.milliunits(baseline) * Int64(percent) / 1000 * 10
         return gridMilliunits < 100 ? 0 : Double(min(gridMilliunits, 15000)) / 1000
     }
 

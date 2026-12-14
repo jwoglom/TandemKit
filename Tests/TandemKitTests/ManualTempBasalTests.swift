@@ -54,7 +54,7 @@ import XCTest
         state.hasSyncedBasalRateSchedule = true
         state.insulinType = .novolog
         state.pumpState.pumpSerial = Self.pumpSerial
-        state.maxBasalLimitMilliunits = maxBasalLimit.map(TandemPumpCapabilities.milliunits)
+        state.maxBasalLimitMilliunits = maxBasalLimit.map { Int(TandemPumpCapabilities.milliunits($0)) }
         manager = TandemPumpManager(state: state, bluetooth: bluetooth, clock: clock)
         delegate = MockPumpManagerDelegate()
         delegateQueue = DispatchQueue(label: "manual-temp-basal-test")

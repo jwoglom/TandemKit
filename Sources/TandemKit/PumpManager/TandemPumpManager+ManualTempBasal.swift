@@ -84,7 +84,7 @@ extension TandemPumpManager {
         let lowest = rates.map { Self.minimumTempBasalPercent(baseline: Double($0) / 1000) }.max() ?? 1
         var highest = Self.maximumTempBasalPercent
         if let limit = pumpMaximumBasalRate.map(TandemPumpCapabilities.milliunits) {
-            highest = rates.reduce(highest) { min($0, limit * 100 / $1) }
+            highest = rates.reduce(highest) { Int(min(Int64($0), limit * 100 / $1)) }
         }
         return lowest <= highest ? lowest ... highest : nil
     }

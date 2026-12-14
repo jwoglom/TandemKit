@@ -561,10 +561,10 @@ public class TandemPumpManager: PumpManager, Pluggable {
     /// Whether the pump compares that share exactly or truncated to a milliunit, one of at least
     /// 100 mU passes either test.
     internal static func minimumTempBasalPercent(baseline: Double) -> Int {
-        let baselineMilliunits = Int((baseline * 1000).rounded())
+        let baselineMilliunits = TandemPumpCapabilities.milliunits(baseline)
         guard baselineMilliunits > 0 else { return 1 }
-        let minimumMilliunits = Int((TandemPumpCapabilities.minimumBasalRate * 1000).rounded())
-        return (minimumMilliunits * 100 + baselineMilliunits - 1) / baselineMilliunits
+        let minimumMilliunits = TandemPumpCapabilities.milliunits(TandemPumpCapabilities.minimumBasalRate)
+        return Int((minimumMilliunits * 100 + baselineMilliunits - 1) / baselineMilliunits)
     }
 
     internal static func tempBasalExceedsCeiling(requestedRate: Double, baseline: Double) -> Bool {
@@ -2107,7 +2107,7 @@ public class TandemPumpManager: PumpManager, Pluggable {
                 return
             }
 
-            let response = self.bluetooth.write(FillCannulaRequest(primeSizeMilliUnits: TandemPumpCapabilities.milliunits(amount)))
+            let response = self.bluetooth.write(FillCannulaRequest(primeSizeMilliUnits: Int(TandemPumpCapabilities.milliunits(amount))))
 
             completion(response)
         }
@@ -3335,7 +3335,7 @@ extension TandemPumpManager {
             where change.date < dose.estimatedEndDate
         {
             let rate = roundToSupportedBasalRate(unitsPerHour: change.rate * Double(percent) / 100)
-            guard Int((rate * 1000).rounded()) != Int((running.value * 1000).rounded()) else { continue }
+            guard TandemPumpCapabilities.milliunits(rate) != TandemPumpCapabilities.milliunits(running.value) else { continue }
 
             let entry = running.toDoseEntry(isMutable: false, endDate: change.date, now: now)
             finished.append(NewPumpEvent.tempBasal(dose: entry, of: running))

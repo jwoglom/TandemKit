@@ -1023,8 +1023,8 @@ extension TandemPumpManager {
             .map { pumpScheduledBasalRate(at: $0) }
 
         // Compare whole milliunits, as the pump stores them, so float noise isn't a mismatch.
-        let pumpMilliunits = Int((pumpRate * 1000).rounded())
-        guard !nearbyRates.contains(where: { Int(($0 * 1000).rounded()) == pumpMilliunits }) else {
+        let pumpMilliunits = TandemPumpCapabilities.milliunits(pumpRate)
+        guard !nearbyRates.contains(where: { TandemPumpCapabilities.milliunits($0) == pumpMilliunits }) else {
             return nil
         }
         return (pumpRate, expected)

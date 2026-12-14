@@ -19,8 +19,9 @@ public enum TandemPumpCapabilities {
 
     /// `units` in whole milliunits, the resolution the pump holds every amount in. Double
     /// arithmetic lands a hair off: `1.001 * 1000` is 1000.9999999999999, which `Int(_:)` makes 1000.
-    public static func milliunits(_ units: Double) -> Int {
-        Int((units * 1000).rounded())
+    /// `Int64`: a pump field of `UInt32` milliunits does not fit a 32-bit `Int`.
+    public static func milliunits(_ units: Double) -> Int64 {
+        Int64((units * 1000).rounded())
     }
 
     /// A thousandth of a milliunit. Double arithmetic misses by a ten-billionth of one (`1.001 * 1000`

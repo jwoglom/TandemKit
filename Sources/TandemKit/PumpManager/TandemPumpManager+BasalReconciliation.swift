@@ -395,7 +395,7 @@ extension TandemPumpManager {
             .filter { $0.sequenceNum > chunk.sequenceNum }
             .min { $0.sequenceNum < $1.sequenceNum }
         guard let next, next.commandedRateSourceEnum == .tempRate,
-              abs(next.commandedRate - Int((dose.value * 1000).rounded())) <= BasalReconciler.rateTolerance + next.profileBasalRate / 100
+              abs(Int64(next.commandedRate) - TandemPumpCapabilities.milliunits(dose.value)) <= Int64(BasalReconciler.rateTolerance + next.profileBasalRate / 100)
         else {
             return nil
         }

@@ -157,8 +157,8 @@ enum BasalReconciler {
             .filter { commands.contains(points[$0]) }
             .flatMap { [points[$0 - 1], points[$0]] }
         return instants.contains { instant in
-            let rate = Int((ledger.hostBasal(at: instant, schedule: schedule).rate * 1000).rounded())
-            return abs(rate - chunk.commandedRate) <= tolerance
+            let rate = TandemPumpCapabilities.milliunits(ledger.hostBasal(at: instant, schedule: schedule).rate)
+            return abs(rate - Int64(chunk.commandedRate)) <= Int64(tolerance)
         }
     }
 }
