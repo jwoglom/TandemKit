@@ -9,13 +9,13 @@ struct PumpClockReading: Equatable {
     static let agreementTolerance: TimeInterval = 10
 
     func agrees(with later: PumpClockReading) -> Bool {
-        let pumpElapsed = TimeInterval(Int(later.pumpTimeSec) - Int(pumpTimeSec))
+        let pumpElapsed = TimeInterval(Int64(later.pumpTimeSec) - Int64(pumpTimeSec))
         return abs(pumpElapsed - later.phoneDate.timeIntervalSince(phoneDate)) <= Self.agreementTolerance
     }
 
     /// This reading as the pump's clock would give it at `date`, had it run on untouched.
     func carried(to date: Date) -> PumpClockReading {
-        let pumpTimeSec = Int((Double(self.pumpTimeSec) + date.timeIntervalSince(phoneDate)).rounded())
+        let pumpTimeSec = Int64((Double(self.pumpTimeSec) + date.timeIntervalSince(phoneDate)).rounded())
         return PumpClockReading(pumpTimeSec: UInt32(clamping: pumpTimeSec), phoneDate: date)
     }
 }
@@ -36,8 +36,8 @@ public struct PumpClockAnchor: Equatable {
 
     /// Seconds the pump's clock gained on the phone's from `earlier` to here, beyond the `recordedDeltaSec`
     /// its own clock-change records between the two account for.
-    func unexplainedStep(since earlier: PumpClockAnchor, recordedDeltaSec: Int = 0) -> TimeInterval {
-        TimeInterval(Int(pumpTimeSec) - Int(earlier.pumpTimeSec) - recordedDeltaSec) - phoneDate.timeIntervalSince(earlier.phoneDate)
+    func unexplainedStep(since earlier: PumpClockAnchor, recordedDeltaSec: Int64 = 0) -> TimeInterval {
+        TimeInterval(Int64(pumpTimeSec) - Int64(earlier.pumpTimeSec) - recordedDeltaSec) - phoneDate.timeIntervalSince(earlier.phoneDate)
     }
 
     func agrees(with later: PumpClockAnchor) -> Bool {

@@ -20,9 +20,9 @@ final class HistoryTimestampReconciler {
 
     /// `TimeChanged`'s delta is rounded from milliseconds, so a corrected stamp may run back a second
     /// past the change; a reset runs back years.
-    static let clockStepTolerance = 2
+    static let clockStepTolerance: Int64 = 2
 
-    private var clockChangeDeltas: [(sequenceNum: UInt32, deltaSec: Int)] = []
+    private var clockChangeDeltas: [(sequenceNum: UInt32, deltaSec: Int64)] = []
     /// Records up to and including this sequence number were written on a clock the pump has since
     /// lost (a reset, shelf mode, or a stamp that runs back unexplained), so they have no date.
     private(set) var undatableThroughSequenceNum: UInt32?
@@ -43,7 +43,7 @@ final class HistoryTimestampReconciler {
     /// Record a single clock change: records with sequence numbers below `sequenceNum` were
     /// stamped `deltaSec` behind the clock in effect from `sequenceNum` onwards. (The change
     /// record itself is stamped under the new clock and is not adjusted.)
-    func recordClockChange(at sequenceNum: UInt32, deltaSec: Int) {
+    func recordClockChange(at sequenceNum: UInt32, deltaSec: Int64) {
         clockChangeDeltas.append((sequenceNum, deltaSec))
     }
 
@@ -68,29 +68,29 @@ final class HistoryTimestampReconciler {
     }
 
     /// Apply the cumulative delta of every clock change recorded after `sequenceNum`.
-    private func adjustedPumpTimeSec(_ pumpTimeSec: UInt32, sequenceNum: UInt32) -> Int {
-        Int(pumpTimeSec) + recordedDeltaSec(after: sequenceNum, through: .max)
+    private func adjustedPumpTimeSec(_ pumpTimeSec: UInt32, sequenceNum: UInt32) -> Int64 {
+        Int64(pumpTimeSec) + recordedDeltaSec(after: sequenceNum, through: .max)
     }
 
     /// The clock changes recorded after record `lower` and no later than record `upper`, summed.
-    func recordedDeltaSec(after lower: UInt32, through upper: UInt32) -> Int {
+    func recordedDeltaSec(after lower: UInt32, through upper: UInt32) -> Int64 {
         clockChangeDeltas
             .filter { lower < $0.sequenceNum && $0.sequenceNum <= upper }
             .reduce(0) { $0 + $1.deltaSec }
     }
 
-    private static func clockChangeDelta(of log: HistoryLog) -> Int? {
+    private static func clockChangeDelta(of log: HistoryLog) -> Int64? {
         switch log {
         case let timeChanged as TimeChangedHistoryLog:
             // timePrior/timeAfter are MILLISECONDS since local midnight (verified from pump
             // logs). A change that crosses midnight also emits a DateChangeHistoryLog; the
             // two deltas sum to the true shift.
-            let deltaMs = Int(timeChanged.timeAfter) - Int(timeChanged.timePrior)
-            return Int((Double(deltaMs) / 1000).rounded())
+            let deltaMs = Int64(timeChanged.timeAfter) - Int64(timeChanged.timePrior)
+            return Int64((Double(deltaMs) / 1000).rounded())
         case let dateChanged as DateChangeHistoryLog:
             // datePrior/dateAfter are DAYS since the Jan-1-2008 epoch — see pumpX2's
             // DateChangeHistoryLog.getDatePriorInstant (Dates.fromJan12008EpochDaysToDate).
-            return (Int(dateChanged.dateAfter) - Int(dateChanged.datePrior)) * 86400
+            return (Int64(dateChanged.dateAfter) - Int64(dateChanged.datePrior)) * 86400
         default:
             return nil
         }
@@ -99,18 +99,18 @@ final class HistoryTimestampReconciler {
     /// Walks back from the newest record with each change's delta applied below it, so on one clock
     /// the corrected stamps never decrease as sequence numbers do.
     private static func newestUndatableSequenceNum(in logs: [HistoryLog]) -> UInt32? {
-        var shift = 0
-        var laterStamp: Int?
+        var shift: Int64 = 0
+        var laterStamp: Int64?
         // A run of change records is bounded by its latest stamp: the pump stamps its last at the final time
         // and faketandem every one, but a DateChange can carry the old time of day, so no stamp is the bound.
-        var changeRun: (shift: Int, latest: Int)?
+        var changeRun: (shift: Int64, latest: Int64)?
         for log in logs.sorted(by: { $0.sequenceNum > $1.sequenceNum }) {
             if log is ArmInitHistoryLog || log is ShelfModeHistoryLog {
                 return log.sequenceNum
             }
             if let delta = clockChangeDelta(of: log) {
-                let run = changeRun ?? (shift: shift, latest: Int.min)
-                changeRun = (run.shift, max(run.latest, Int(log.pumpTimeSec) + run.shift))
+                let run = changeRun ?? (shift: shift, latest: Int64.min)
+                changeRun = (run.shift, max(run.latest, Int64(log.pumpTimeSec) + run.shift))
                 shift += delta
                 continue
             }
@@ -118,7 +118,7 @@ final class HistoryTimestampReconciler {
             if log is NewDayHistoryLog {
                 continue
             }
-            let stamp = Int(log.pumpTimeSec) + shift
+            let stamp = Int64(log.pumpTimeSec) + shift
             if let bound = [laterStamp, changeRun?.latest].compactMap({ $0 }).min(), stamp > bound + clockStepTolerance {
                 return log.sequenceNum
             }
@@ -222,12 +222,12 @@ struct HistoryRecordDates {
         let upper = anchors.first { $0.sequenceNum >= sequenceNum }
         let lower = anchors.last { $0.sequenceNum < sequenceNum }
         let byUpper = upper.map { anchor -> Date in
-            let carried = Int(pumpTimeSec) + reconciler.recordedDeltaSec(after: sequenceNum, through: anchor.sequenceNum)
-            return anchor.phoneDate.addingTimeInterval(TimeInterval(carried - Int(anchor.pumpTimeSec)))
+            let carried = Int64(pumpTimeSec) + reconciler.recordedDeltaSec(after: sequenceNum, through: anchor.sequenceNum)
+            return anchor.phoneDate.addingTimeInterval(TimeInterval(carried - Int64(anchor.pumpTimeSec)))
         }
         let byLower = lower.map { anchor -> Date in
-            let carriedBack = Int(pumpTimeSec) - reconciler.recordedDeltaSec(after: anchor.sequenceNum, through: sequenceNum)
-            return anchor.phoneDate.addingTimeInterval(TimeInterval(carriedBack - Int(anchor.pumpTimeSec)))
+            let carriedBack = Int64(pumpTimeSec) - reconciler.recordedDeltaSec(after: anchor.sequenceNum, through: sequenceNum)
+            return anchor.phoneDate.addingTimeInterval(TimeInterval(carriedBack - Int64(anchor.pumpTimeSec)))
         }
 
         let notAfter = upper?.phoneDate ?? now

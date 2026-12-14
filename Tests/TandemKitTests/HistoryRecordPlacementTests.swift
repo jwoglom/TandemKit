@@ -34,6 +34,25 @@ final class HistoryRecordPlacementTests: XCTestCase {
         }
     }
 
+    func testARecordStampedPastInt32MaxSecondsIsDatedByItsAge() {
+        let stamp: UInt32 = 0xFFFF_F000
+        let log = BolusActivatedHistoryLog(pumpTimeSec: stamp, sequenceNum: 10, bolusId: 1, selectedIob: 0, iob: 0, bolusSize: 1)
+        let above = PumpClockAnchor(sequenceNum: 12, pumpTimeSec: stamp + 300, phoneDate: phone(1000))
+
+        XCTAssertEqual(dates([log], anchors: [above], now: 1000).placement(pumpTimeSec: stamp, sequenceNum: 10), .dated(phone(700)))
+    }
+
+    func testARecordAfterAnUnrecordedJumpOfMoreSecondsThanInt32HoldsIsDatedOnItsOwnClock() {
+        let jumped: UInt32 = 3_600_000_000
+        let before = record(10, at: 300)
+        let after = BolusActivatedHistoryLog(pumpTimeSec: jumped + 900, sequenceNum: 11, bolusId: 2, selectedIob: 0, iob: 0, bolusSize: 1)
+        let above = PumpClockAnchor(sequenceNum: 12, pumpTimeSec: jumped + 1020, phoneDate: phone(1020))
+        let dates = dates([before, after], anchors: [anchor(9, at: 0), above], now: 5000)
+
+        XCTAssertEqual(dates.placement(pumpTimeSec: before.pumpTimeSec, sequenceNum: 10), .dated(phone(300)))
+        XCTAssertEqual(dates.placement(pumpTimeSec: after.pumpTimeSec, sequenceNum: 11), .dated(phone(900)))
+    }
+
     func testARecordStampedAfterTheAnchorAboveItIsHeld() {
         let log = record(10, at: 700, ahead: 2 * 3600)
         let dates = dates([log], anchors: [anchor(12, at: 1000)], now: 1000)

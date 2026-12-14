@@ -88,4 +88,23 @@ final class PumpClockAnchorsTests: XCTestCase {
         XCTAssertFalse(before.agrees(with: PumpClockReading(pumpTimeSec: 600_003_640, phoneDate: t0.addingTimeInterval(40))))
         XCTAssertEqual(before.carried(to: t0.addingTimeInterval(12)), PumpClockReading(pumpTimeSec: 600_000_012, phoneDate: t0.addingTimeInterval(12)))
     }
+
+    func testReadsOfAClockPastInt32MaxSecondsCompareAndCarryLikeAnyOther() {
+        let before = PumpClockReading(pumpTimeSec: 4_000_000_000, phoneDate: t0)
+
+        XCTAssertTrue(before.agrees(with: PumpClockReading(pumpTimeSec: 4_000_000_042, phoneDate: t0.addingTimeInterval(40))))
+        XCTAssertFalse(before.agrees(with: PumpClockReading(pumpTimeSec: 600_000_040, phoneDate: t0.addingTimeInterval(40))))
+        XCTAssertEqual(before.carried(to: t0.addingTimeInterval(12)), PumpClockReading(pumpTimeSec: 4_000_000_012, phoneDate: t0.addingTimeInterval(12)))
+        XCTAssertEqual(before.carried(to: t0.addingTimeInterval(400_000_000)).pumpTimeSec, .max)
+    }
+
+    func testAnAnchorsStepFromAClockPastInt32MaxSecondsIsTheWholeDifference() {
+        let earlier = PumpClockAnchor(sequenceNum: 1, pumpTimeSec: 600_000_000, phoneDate: t0)
+        let later = PumpClockAnchor(sequenceNum: 2, pumpTimeSec: 4_000_000_060, phoneDate: t0.addingTimeInterval(60))
+
+        XCTAssertEqual(later.unexplainedStep(since: earlier), 3_400_000_000)
+        XCTAssertEqual(later.unexplainedStep(since: earlier, recordedDeltaSec: 3_400_000_000), 0)
+        XCTAssertEqual(earlier.unexplainedStep(since: later), -3_400_000_000)
+        XCTAssertFalse(earlier.agrees(with: later))
+    }
 }

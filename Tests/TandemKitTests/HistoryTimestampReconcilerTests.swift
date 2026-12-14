@@ -110,6 +110,35 @@ final class HistoryTimestampReconcilerTests: XCTestCase {
         XCTAssertEqual(reconciler.utcDate(pumpTimeSec: UInt32(before), sequenceNum: 49), pumpDate(before + 600))
     }
 
+    func testAStampPastInt32MaxSecondsIsCarriedAcrossAChangeWhole() {
+        let reconciler = HistoryTimestampReconciler()
+        reconciler.recordClockChange(at: 5, deltaSec: 3600)
+
+        XCTAssertEqual(
+            reconciler.utcDate(pumpTimeSec: 0xFFFF_F000, sequenceNum: 4),
+            Dates.fromJan12008EpochSecondsToDate(4_294_963_200 + 3600)
+        )
+    }
+
+    func testADateChangeOfMoreSecondsThanInt32HoldsIsCarriedBackWhole() {
+        let reconciler = HistoryTimestampReconciler()
+        reconciler.recordClockChanges(in: [
+            DateChangeHistoryLog(pumpTimeSec: 9000, sequenceNum: 50, datePrior: 0, dateAfter: 30000, rawRTCTime: 0)
+        ])
+
+        XCTAssertEqual(reconciler.utcDate(pumpTimeSec: 8000, sequenceNum: 49), Dates.fromJan12008EpochSecondsToDate(8000 + 30000 * 86400))
+    }
+
+    func testARecordStampedAtTheFieldsMaximumBeforeACurrentOneIsUndatable() {
+        let reconciler = HistoryTimestampReconciler()
+        reconciler.recordClockChanges(in: [
+            BolusActivatedHistoryLog(pumpTimeSec: .max, sequenceNum: 1, bolusId: 1, selectedIob: 0, iob: 0, bolusSize: 1),
+            record(6800 * day, 2)
+        ])
+
+        XCTAssertEqual(reconciler.undatableThroughSequenceNum, 1)
+    }
+
     func testIgnoresOtherLogTypes() {
         let reconciler = HistoryTimestampReconciler()
         reconciler.recordClockChanges(in: [
