@@ -770,6 +770,7 @@ public struct TandemPumpManagerState: RawRepresentable, Equatable, CustomDebugSt
             "* adoptedFromAnotherController: \(adoptedFromAnotherController)",
             "* foreignSessionDetectedAt: \(String(describing: foreignSessionDetectedAt))",
             "* deliveryOdometer: \(String(describing: deliveryOdometer))",
+            "* bolusUnderWay: \(String(describing: bolusUnderWay))",
             "* pumpClockAnchors: \(pumpClockAnchors.anchors.map { "#\($0.sequenceNum) pump \($0.pumpTimeSec) at \($0.phoneDate)" })",
             "* heldHistory: \(heldHistory.entries.map { "\($0.raw.hexadecimalString) since \($0.firstHeldAt)" })"
         ]

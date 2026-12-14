@@ -74,6 +74,12 @@ Insulin amounts are compared and converted in whole milliunits, through
 `TandemPumpCapabilities.milliunits(_:)` and `floor(_:ontoGrid:)`, never by `==` or `Int(x * 1000)`
 on the Doubles. A discrepancy that rounding explains never fails a command.
 
+### Integer width
+`Int` is 32 bits on an `arm64_32` watch, and `Int(_:)` traps on a value it cannot hold. A pump `UInt32` (a
+sequence number, a stamp, milliunits, an id) stays `UInt32` or widens to `Int64`, pump-time arithmetic is in
+`Int64`, and a narrowing that has to happen is `Int(exactly:)` with the nil handled. `milliunits(_:)` returns
+`Int64`.
+
 ### Delegate queue
 `PumpManagerDelegate` methods are only called through `pumpDelegate.notify` or
 `delegateQueue.async`. Loop opens them with `dispatchPrecondition(condition: .onQueue(queue))`, so
