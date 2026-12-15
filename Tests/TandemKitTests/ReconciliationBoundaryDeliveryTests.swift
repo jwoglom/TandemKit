@@ -330,4 +330,118 @@ import XCTest
         XCTAssertEqual(boundaries.last, manager.state.lastReconciliation)
         XCTAssertEqual(boundaries, boundaries.sorted(), "Boundaries must reach the host in order")
     }
+
+    // MARK: - One batch at a time (#689)
+
+    /// Loop stores batches sent together at once, so a sync that read before the next batch's
+    /// mutable dose was stored deleted it for good.
+    private func attachHostStillStoring() -> (MockPumpManagerDelegate, DispatchQueue) {
+        let delegate = MockPumpManagerDelegate()
+        let queue = attachDelegate(delegate)
+        delegate.holdsPumpEventCompletions = true
+        return (delegate, queue)
+    }
+
+    private func finishHeldBatches(of delegate: MockPumpManagerDelegate, on queue: DispatchQueue) {
+        while delegate.finishNextPumpEventBatch() {
+            queue.sync {}
+        }
+    }
+
+    func testABatchIsNotSentUntilTheHostHasStoredTheOneBeforeIt() {
+        let (delegate, queue) = attachHostStillStoring()
+        let before = delegate.pumpEventBatches.count
+
+        manager.reportReconciliationBoundary()
+        manager.reportReconciliationBoundary()
+        queue.sync {}
+        XCTAssertEqual(delegate.pumpEventBatches.count, before + 1, "The second batch went out while the host stored the first")
+
+        delegate.finishNextPumpEventBatch()
+        queue.sync {}
+        XCTAssertEqual(delegate.pumpEventBatches.count, before + 2)
+    }
+
+    func testHeldBatchesAreReplayedOneAtATime() {
+        let delegate = MockPumpManagerDelegate()
+        delegate.holdsPumpEventCompletions = true
+        manager.pumpManagerDelegate = delegate
+        let heldBefore = manager.heldPumpEventBatchCount
+        manager.reportReconciliationBoundary()
+        manager.reportReconciliationBoundary()
+        XCTAssertEqual(manager.heldPumpEventBatchCount, heldBefore + 2)
+
+        let queue = DispatchQueue(label: "reconciliation-boundary-test")
+        manager.delegateQueue = queue
+        queue.sync {}
+        XCTAssertEqual(delegate.pumpEventBatches.count, 1)
+
+        delegate.finishNextPumpEventBatch()
+        queue.sync {}
+        XCTAssertEqual(delegate.pumpEventBatches.count, 2)
+    }
+
+    func testABatchGoesOutOnceTheHostHasTakenTooLongOverTheOneBeforeIt() {
+        let (delegate, queue) = attachHostStillStoring()
+        let before = delegate.pumpEventBatches.count
+        manager.pumpEventBatchCompletionTimeout = 0.2
+        manager.reportReconciliationBoundary()
+        queue.sync {}
+        manager.pumpEventBatchCompletionTimeout = 10
+
+        manager.reportReconciliationBoundary()
+        manager.reportReconciliationBoundary()
+        waitOut(0.5)
+        queue.sync {}
+        XCTAssertEqual(delegate.pumpEventBatches.count, before + 2, "Only the batch the host never finished stops holding the next")
+
+        delegate.finishNextPumpEventBatch()
+        queue.sync {}
+        XCTAssertEqual(
+            delegate.pumpEventBatches.count, before + 2,
+            "A completion that came after its timeout must not release the batch behind the one now waited on"
+        )
+
+        delegate.finishNextPumpEventBatch()
+        queue.sync {}
+        XCTAssertEqual(delegate.pumpEventBatches.count, before + 3)
+    }
+
+    func testAReservoirReadingWaitsForTheHostToStoreTheBatchCarryingItsBoundary() {
+        let (delegate, queue) = attachHostStillStoring()
+        stubReservoir(units: 140)
+        manager.fetchReservoirStatus()
+        manager.state.lastReconciliation = Date()
+
+        manager.reportReconciliationBoundary()
+        queue.sync {}
+        XCTAssertTrue(delegate.reservoirReadings.isEmpty)
+
+        finishHeldBatches(of: delegate, on: queue)
+        XCTAssertEqual(delegate.reservoirReadings.map(\.units), [140])
+    }
+
+    func testDeletionWaitsForTheHostToStoreTheBatchesBeforeIt() {
+        let (delegate, queue) = attachHostStillStoring()
+        manager.reportReconciliationBoundary()
+        queue.sync {}
+
+        let deleted = expectation(description: "delete")
+        Task {
+            await manager.delete()
+            deleted.fulfill()
+        }
+        XCTAssertEqual(XCTWaiter.wait(for: [deleted], timeout: 0.3), .timedOut)
+        XCTAssertEqual(delegate.willDeactivateCount, 0)
+
+        finishHeldBatches(of: delegate, on: queue)
+        wait(for: [deleted], timeout: 5)
+        XCTAssertEqual(delegate.willDeactivateCount, 1)
+    }
+
+    private func waitOut(_ seconds: TimeInterval) {
+        let waited = expectation(description: "waited")
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { waited.fulfill() }
+        wait(for: [waited], timeout: seconds + 5)
+    }
 }

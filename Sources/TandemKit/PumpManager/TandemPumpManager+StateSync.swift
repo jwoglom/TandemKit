@@ -657,8 +657,9 @@ extension TandemPumpManager {
         }
 
         // Cleared here, not on the delegate queue: every batch flushes, and several can go out before it runs.
+        // Sent after the host has stored the batch carrying its boundary.
         state.lastReservoirReadingNeedsReport = false
-        pumpDelegate.notify { delegate in
+        afterPendingPumpEventBatches { delegate in
             guard let delegate = delegate else {
                 self.logger.warning("No pump delegate; holding reservoir reading until one attaches")
                 if self.state.lastReservoirReading?.startDate == reading.startDate {
