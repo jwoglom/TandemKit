@@ -46,8 +46,10 @@ xcodebuild test -workspace "$TRIO_DIR/Trio.xcworkspace" -scheme "Trio Watch AppT
   DEVELOPER_TEAM="${TRIO_TEAM:-TANDEMKITCI}" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- PROVISIONING_PROFILE_SPECIFIER= \
   CI=true 2>&1 | tee "$log"
 
-# Swift Testing prints no "Executed N tests" line for check-test-count.py, and a bundle with no tests passes.
-if ! grep -E -q "Test run with [1-9][0-9]* tests? in [0-9]+ suites? passed" "$log"; then
+# On a watch simulator xcodebuild prints a line per Swift Testing test and no count, and a bundle with no tests passes.
+passed="$(grep -c -E "^Test case '.*' passed on " "$log" || true)"
+echo "Watch app tests passed: $passed"
+if [ "$passed" -eq 0 ]; then
   echo "no Watch app test ran" >&2
   exit 1
 fi
