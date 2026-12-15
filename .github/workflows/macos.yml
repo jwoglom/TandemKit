@@ -42,6 +42,10 @@ on:
         description: "Architectures to build Trio's Watch app for in the trio job, space-separated (arm64 arm64_32); blank builds none"
         required: false
         default: ""
+      trio_watch_tests:
+        description: "Run Trio's Watch app tests on a watch simulator in the trio job"
+        type: boolean
+        default: false
       loop_ref:
         description: "LoopKit/LoopWorkspace branch/tag/SHA for the loop job (default: feat/tandem-next-dev)"
         required: false
@@ -488,6 +492,10 @@ jobs:
         env:
           TRIO_WATCH_ARCHS: ${{ inputs.trio_watch_archs }}
         run: TandemKit/scripts/ci/trio-watch-build.sh
+
+      - name: Run Trio's Watch app tests on a watch simulator
+        if: ${{ !cancelled() && inputs.trio_watch_tests }}
+        run: TandemKit/scripts/ci/trio-watch-tests.sh
 
       - name: Upload logs, results and Trio's store (on failure)
         if: failure()
