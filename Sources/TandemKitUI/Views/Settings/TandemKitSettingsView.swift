@@ -41,23 +41,7 @@ struct TandemKitSettingsView: View {
     @StateObject var viewModel: TandemKitSettingsViewModel
 
     var removePumpManagerActionSheet: ConfirmationDialogContent {
-        ConfirmationDialogContent(
-            title: Text("Remove Pump", comment: "Title for Tandem PumpManager deletion confirmation dialog."),
-            message: Text(String(format: String(
-                localized:
-                "Are you sure you want to remove the pump from %@? You will need to re-pair the device to reconnect with it which will require access to the charging pad.",
-                comment: "Message for Tandem PumpManager deletion confirmation dialog"
-            ), viewModel.appName)),
-            actions: [
-                .destructive(Text(
-                    "Delete Pump",
-                    comment: "Button text to confirm Tandem PumpManager deletion"
-                )) {
-                    viewModel.removePump()
-                },
-                .cancel(Text("Cancel", comment: "Cancel button"))
-            ]
-        )
+        .removePump(appName: viewModel.appName) { viewModel.removePump() }
     }
 
     var syncPumpTime: ConfirmationDialogContent {
@@ -1164,4 +1148,42 @@ private extension TandemKitSettingsViewModel {
         TandemKitSettingsView(viewModel: .previewDataInProgress)
     }
     .environment(\.guidanceColors, GuidanceColors())
+}
+
+extension ConfirmationDialogContent {
+    static func removePump(
+        appName: String,
+        pumpSaved: Bool = true,
+        delete: @escaping () -> Void
+    ) -> ConfirmationDialogContent {
+        guard pumpSaved else {
+            return ConfirmationDialogContent(
+                title: Text("Delete Pump Setup", comment: "Title for deleting a Tandem pump manager that has no pump paired"),
+                message: Text(String(format: String(
+                    localized:
+                    "No pump has been paired yet. This removes the unfinished Tandem Mobi setup from %@. You can add a pump again at any time.",
+                    comment: "Message for deleting a Tandem pump manager that has no pump paired"
+                ), appName)),
+                actions: [
+                    .destructive(Text("Delete", comment: "Button text to confirm deleting an unpaired Tandem pump manager"), action: delete),
+                    .cancel(Text("Cancel", comment: "Cancel button"))
+                ]
+            )
+        }
+        return ConfirmationDialogContent(
+            title: Text("Remove Pump", comment: "Title for Tandem PumpManager deletion confirmation dialog."),
+            message: Text(String(format: String(
+                localized:
+                "Are you sure you want to remove the pump from %@? You will need to re-pair the device to reconnect with it which will require access to the charging pad.",
+                comment: "Message for Tandem PumpManager deletion confirmation dialog"
+            ), appName)),
+            actions: [
+                .destructive(Text(
+                    "Delete Pump",
+                    comment: "Button text to confirm Tandem PumpManager deletion"
+                ), action: delete),
+                .cancel(Text("Cancel", comment: "Cancel button"))
+            ]
+        )
+    }
 }

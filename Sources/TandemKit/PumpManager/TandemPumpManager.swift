@@ -399,6 +399,12 @@ public class TandemPumpManager: PumpManager, Pluggable {
         state.pumpState.derivedSecret != nil
     }
 
+    /// Anything of a pump kept from pairing, a pairing left part-way included.
+    public var hasSavedPump: Bool {
+        let pump = state.pumpState
+        return pump.peripheralUuid != nil || pump.derivedSecret != nil || pump.pumpSerial != nil
+    }
+
     private var hasPairedPumpState: Bool {
         state.pumpState.valid
     }

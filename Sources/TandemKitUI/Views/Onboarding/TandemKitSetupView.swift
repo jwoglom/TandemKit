@@ -6,6 +6,11 @@ struct TandemKitSetupView: View {
     @Environment(\.dismissAction) private var dismiss
 
     let nextAction: () -> Void
+    /// Set when the host already holds the manager, which setup's Cancel leaves in place.
+    var deleteAction: (() -> Void)?
+    var pumpSaved = false
+
+    @State private var showingDeleteConfirmation = false
 
     var body: some View {
         VStack(alignment: .leading) {
@@ -44,11 +49,24 @@ struct TandemKitSetupView: View {
         .edgesIgnoringSafeArea(.bottom)
         .navigationBarHidden(false)
         .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
+            ToolbarItem(placement: deleteAction == nil ? .navigationBarTrailing : .navigationBarLeading) {
                 Button(String(localized: "Cancel", comment: "Cancel button title"), action: {
                     self.dismiss()
                 })
             }
+            if deleteAction != nil {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button(role: .destructive) {
+                        showingDeleteConfirmation = true
+                    } label: {
+                        Text("Delete", comment: "Toolbar button on Tandem setup to delete a pump the app already holds")
+                    }
+                    .tint(.red)
+                }
+            }
+        }
+        .confirmationAlert(isPresented: $showingDeleteConfirmation) {
+            .removePump(appName: HostApp.current.appName, pumpSaved: pumpSaved) { deleteAction?() }
         }
     }
 }
