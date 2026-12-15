@@ -59,6 +59,23 @@ public class TandemPumpManager: PumpManager, Pluggable {
     /// decision to hold rather than send has to be made synchronously.
     private var pendingPumpEventBatches: [PendingPumpEventBatch] = []
     private let pendingPumpEventLock = NSLock()
+
+    /// What goes to the delegate after the batch it is waiting on: Loop's `DoseStore` stores batches
+    /// sent together at once, and a sync that read before a new mutable dose was stored deletes it.
+    private enum OutboundPumpEventItem {
+        case batch(PendingPumpEventBatch)
+        case call((PumpManagerDelegate?) -> Void)
+    }
+
+    private var outboundPumpEventItems: [OutboundPumpEventItem] = []
+    /// The batch the host has yet to call back for, by a number no earlier batch shares.
+    private var pumpEventBatchInFlight: Int?
+    private var lastPumpEventBatchNumber = 0
+    /// A delivery block is on the delegate queue and sends what follows a batch the host finished at once.
+    private var isDeliveringPumpEventItems = false
+    private let outboundPumpEventLock = NSLock()
+    /// After this a batch the host has not called back for no longer holds the next one.
+    var pumpEventBatchCompletionTimeout: TimeInterval = 10
     /// What was held when setup's first history load started, so a Try Again counts what the failed
     /// attempt reported as the load's.
     private var heldBeforeSetupHistoryLoad: Set<Data>?
@@ -2205,9 +2222,9 @@ public class TandemPumpManager: PumpManager, Pluggable {
         }
         finalizeHeldDosesForDeactivation()
 
-        // A turn on the delegate queue, behind the batches above, so the host stores them before deleting.
+        // After the host has stored the batches above.
         let delegate = await withCheckedContinuation { (continuation: CheckedContinuation<PumpManagerDelegate?, Never>) in
-            pumpDelegate.notify { continuation.resume(returning: $0) }
+            afterPendingPumpEventBatches { continuation.resume(returning: $0) }
         }
         await delegate?.pumpManagerWantsDeletion(self)
     }
@@ -3181,35 +3198,128 @@ extension TandemPumpManager {
     }
 
     private func deliverPumpEventBatches(_ batches: [PendingPumpEventBatch]) {
-        pumpDelegate.notify { delegate in
-            guard let delegate = delegate else {
-                // Front, to keep the emission order.
-                self.holdPumpEventBatches(batches, atFront: true)
+        enqueueOutboundPumpEventItems(batches.map { .batch($0) })
+    }
+
+    /// Runs `call` on the delegate queue once the host has finished every batch sent before it.
+    func afterPendingPumpEventBatches(_ call: @escaping (PumpManagerDelegate?) -> Void) {
+        enqueueOutboundPumpEventItems([.call(call)])
+    }
+
+    private func enqueueOutboundPumpEventItems(_ items: [OutboundPumpEventItem]) {
+        outboundPumpEventLock.lock()
+        outboundPumpEventItems += items
+        let idle = pumpEventBatchInFlight == nil && !isDeliveringPumpEventItems
+        if idle {
+            isDeliveringPumpEventItems = true
+        }
+        outboundPumpEventLock.unlock()
+
+        if idle {
+            pumpDelegate.notify { self.deliverOutboundPumpEventItems(to: $0) }
+        }
+    }
+
+    /// On the delegate queue. Sends items until a batch the host has not yet called back for; a host
+    /// that calls back before returning (the tests' delegate) gets everything in this one turn.
+    private func deliverOutboundPumpEventItems(to delegate: PumpManagerDelegate?) {
+        while true {
+            outboundPumpEventLock.lock()
+            guard pumpEventBatchInFlight == nil, !outboundPumpEventItems.isEmpty else {
+                isDeliveringPumpEventItems = false
+                outboundPumpEventLock.unlock()
                 return
             }
+            let item = outboundPumpEventItems.removeFirst()
+            var number = 0
+            if case .batch = item, delegate != nil {
+                lastPumpEventBatchNumber += 1
+                number = lastPumpEventBatchNumber
+                pumpEventBatchInFlight = number
+            }
+            outboundPumpEventLock.unlock()
 
-            for batch in batches {
-                #if TANDEMKIT_VIRTUAL_PUMP
-                let logged = VirtualPumpControl.willDeliver(
-                    batch.events,
-                    lastReconciliation: batch.lastReconciliation,
-                    replacePendingEvents: batch.replacePendingEvents,
-                    hostNow: self.clock.now,
-                    from: self
-                )
-                let completion: (Error?) -> Void = { VirtualPumpControl.delegateDidFinish(logged, error: $0, from: self) }
-                #else
-                let completion: (Error?) -> Void = { _ in }
-                #endif
-                delegate.pumpManager(
-                    self,
-                    hasNewPumpEvents: batch.events,
-                    lastReconciliation: batch.lastReconciliation,
-                    replacePendingEvents: batch.replacePendingEvents,
-                    completion: completion
-                )
+            switch item {
+            case let .call(call):
+                call(delegate)
+            case let .batch(batch):
+                guard let delegate = delegate else {
+                    holdOutboundPumpEventBatches(after: batch)
+                    continue
+                }
+                send(batch, numbered: number, to: delegate)
             }
         }
+    }
+
+    private func send(_ batch: PendingPumpEventBatch, numbered number: Int, to delegate: PumpManagerDelegate) {
+        let timeout = pumpEventBatchCompletionTimeout
+        DispatchQueue.global().asyncAfter(deadline: .now() + timeout) { [weak self] in
+            self?.pumpEventBatchFinished(number, timedOut: true)
+        }
+
+        #if TANDEMKIT_VIRTUAL_PUMP
+        let logged = VirtualPumpControl.willDeliver(
+            batch.events,
+            lastReconciliation: batch.lastReconciliation,
+            replacePendingEvents: batch.replacePendingEvents,
+            hostNow: clock.now,
+            from: self
+        )
+        #endif
+        delegate.pumpManager(
+            self,
+            hasNewPumpEvents: batch.events,
+            lastReconciliation: batch.lastReconciliation,
+            replacePendingEvents: batch.replacePendingEvents,
+            completion: { error in
+                #if TANDEMKIT_VIRTUAL_PUMP
+                VirtualPumpControl.delegateDidFinish(logged, error: error, from: self)
+                #endif
+                self.pumpEventBatchFinished(number, timedOut: false)
+            }
+        )
+    }
+
+    private func pumpEventBatchFinished(_ number: Int, timedOut: Bool) {
+        outboundPumpEventLock.lock()
+        guard pumpEventBatchInFlight == number else {
+            outboundPumpEventLock.unlock()
+            return
+        }
+        pumpEventBatchInFlight = nil
+        let resume = !isDeliveringPumpEventItems && !outboundPumpEventItems.isEmpty
+        if resume {
+            isDeliveringPumpEventItems = true
+        }
+        outboundPumpEventLock.unlock()
+
+        if timedOut {
+            logger.error("Host has not finished storing a pump event batch after \(pumpEventBatchCompletionTimeout) s; sending the next")
+        }
+        if resume {
+            pumpDelegate.notify { self.deliverOutboundPumpEventItems(to: $0) }
+        }
+    }
+
+    /// The delegate went away: `batch` and every batch queued behind it are held, in order, for the
+    /// next one, and the calls queued with them run now, with none.
+    private func holdOutboundPumpEventBatches(after batch: PendingPumpEventBatch) {
+        outboundPumpEventLock.lock()
+        let items = outboundPumpEventItems
+        outboundPumpEventItems = []
+        outboundPumpEventLock.unlock()
+
+        var batches = [batch]
+        var calls: [(PumpManagerDelegate?) -> Void] = []
+        for item in items {
+            switch item {
+            case let .batch(queued): batches.append(queued)
+            case let .call(call): calls.append(call)
+            }
+        }
+        holdPumpEventBatches(batches, atFront: true)
+        calls.forEach { $0(nil) }
     }
 
     private func holdPumpEventBatches(_ batches: [PendingPumpEventBatch], atFront: Bool = false) {
