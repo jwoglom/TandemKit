@@ -193,6 +193,18 @@ on the branch heads of the time:
 | 49189594861 | Start failed. The phone released the pump, read the watch as unreachable for the grant's 30 s, and took the pump back; the watch stayed on "Starting Trio on Watch…" |
 | 49193526656 | Met: Start, with the phone's temp cancelled and the pump released; "Pair your pump" on the watch with no unreachable alert in 90 s; a wrong code refused and the right one paired by a full JPAKE handshake; End; the phone's three refused handshakes and "Pair Your Pump Again"; pairing from "Hand off pump"; the take-back finishing by itself and Trio looping again. **Not met: the watch never looped.** No reading the phone forwarded reached it, so no cycle ran and no watch bolus could be tried. The audit raised a 0.232 U shortfall, which is the schedule's basal over the loan: faketandem's basal cycle was off, so the pump wrote no BasalDelivery records and the total counted no basal |
 | 49199163478 | **All seven steps met**, with faketandem's basal cycle on. Start and the pairing on the watch as before. The watch looped twice, about 6 minutes apart, connecting for 11 to 12 s each time: the first set a 93% temp (`SetTempRateResponse` from the watch, the phone silent), the second found no change needed. A 0.3 U bolus from the watch's bolus screen is in the pump's history once. End, the phone's three refused handshakes, the pairing from "Hand off pump", and Trio looping again by itself. Trio's history shows the bolus once and the watch's temps, with no audit notice; IOB 0.3 U in Trio against 0.29 U on the pump. The take-back texts still say "pod" |
+| 49454798763 | On jwoglom/Trio `be39d3f3a`. Start, the pairing, two watch loops, a 0.3 U bolus, End, the pairing from "Hand off pump" and the take-back met, with the bolus in Trio's history once and no audit notice. **The watch stayed on "Ending Trio on Watch…"** for the 14 minutes left of the run, a relaunch included, sending its hand-back about once a minute to a phone already at the next epoch |
+| 49463822705 | The same code. The watch left "Ending…" within 15 s of End |
+| 49491322600 | On `deab0d622`, which has the watch ask the phone's epoch with each resend. The phone sent its acknowledgement reading the watch as unreachable, so it was queued; the watch was still on "Ending…" 24 s after End and on "Your iPhone is in control" at 81 s, which fits the ask 60 s after the hand-back and does not prove it: the watch's log never reached the phone. It stayed there through the take-back and 5 minutes after |
+| 49491338548 | The same code. The phone read the watch as reachable, sent its acknowledgement live a second after the hand-back, and the watch left "Ending…" within 15 s |
+
+The hand-back's acknowledgement is a push from the phone, and the phone queues a push when it reads the watch as
+unreachable, which a paired simulator's phone does while the watch can still reach it. Nothing queued in run
+49454798763 arrived, and nothing else ended `returning`. So the watch now asks the phone's epoch with each resend
+(W17a, added to the loan's decision table on the branch), over the status query the phone answers in its reply, and an epoch past the loan's
+ends the hand-back as the acknowledgement does. The cause is read from the code and from the two runs on `deab0d622`;
+run 49454798763 kept no app log. A lost acknowledgement cannot be forced in the harness, so the rule itself is held by
+the loan's state machine tests, the exhaustive search included.
 
 ## How Trio on Watch works
 
