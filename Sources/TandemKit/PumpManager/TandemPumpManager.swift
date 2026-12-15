@@ -59,6 +59,7 @@ public class TandemPumpManager: PumpManager, Pluggable {
     /// decision to hold rather than send has to be made synchronously.
     private var pendingPumpEventBatches: [PendingPumpEventBatch] = []
     private let pendingPumpEventLock = NSLock()
+    var pumpEventBatchCompletionTimeout: TimeInterval = 10
     /// What was held when setup's first history load started, so a Try Again counts what the failed
     /// attempt reported as the load's.
     private var heldBeforeSetupHistoryLoad: Set<Data>?
