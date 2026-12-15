@@ -426,16 +426,16 @@ import XCTest
         manager.reportReconciliationBoundary()
         queue.sync {}
 
-        let deleted = expectation(description: "delete")
+        let deleted = DispatchSemaphore(value: 0)
         Task {
             await manager.delete()
-            deleted.fulfill()
+            deleted.signal()
         }
-        XCTAssertEqual(XCTWaiter.wait(for: [deleted], timeout: 0.3), .timedOut)
+        XCTAssertEqual(deleted.wait(timeout: .now() + 0.3), .timedOut)
         XCTAssertEqual(delegate.willDeactivateCount, 0)
 
         finishHeldBatches(of: delegate, on: queue)
-        wait(for: [deleted], timeout: 5)
+        XCTAssertEqual(deleted.wait(timeout: .now() + 5), .success)
         XCTAssertEqual(delegate.willDeactivateCount, 1)
     }
 
