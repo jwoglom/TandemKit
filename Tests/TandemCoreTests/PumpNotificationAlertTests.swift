@@ -91,11 +91,11 @@ final class PumpNotificationAlertTests: XCTestCase {
     // MARK: - Alert content
 
     func testAlertTitle() {
-        XCTAssertEqual(NotificationItem(type: .alarm, id: 2, name: "OCCLUSION_ALARM").alertTitle, "Occlusion Detected")
-        XCTAssertEqual(NotificationItem(type: .alarm, id: 26, name: "OCCLUSION_ALARM2").alertTitle, "Occlusion Detected")
-        XCTAssertEqual(NotificationItem(type: .alert, id: 0, name: "LOW_INSULIN_ALERT").alertTitle, "Low Insulin")
+        XCTAssertEqual(NotificationItem(type: .alarm, id: 2, name: "OCCLUSION_ALARM").alertTitle, "Pump Alarm: Occlusion")
+        XCTAssertEqual(NotificationItem(type: .alarm, id: 26, name: "OCCLUSION_ALARM2").alertTitle, "Pump Alarm: Occlusion")
+        XCTAssertEqual(NotificationItem(type: .alert, id: 0, name: "LOW_INSULIN_ALERT").alertTitle, "Pump Alert: Low Insulin")
         XCTAssertEqual(NotificationItem(type: .malfunction, id: 12, name: "12-0x2071").alertTitle, "Pump Malfunction")
-        XCTAssertEqual(NotificationItem(type: .cgmAlert, id: 2, name: "HIGH_CGM_ALERT").alertTitle, "High Glucose")
+        XCTAssertEqual(NotificationItem(type: .cgmAlert, id: 2, name: "HIGH_CGM_ALERT").alertTitle, "CGM Alert: High Glucose")
     }
 
     func testAlertTitleFallsBackToCategoryForUnknownBits() {
@@ -111,8 +111,13 @@ final class PumpNotificationAlertTests: XCTestCase {
             guard let title else {
                 return XCTFail("\(name) has a description but no short title")
             }
-            XCTAssertLessThanOrEqual(title.split(separator: " ").count, 3, "\(name): \(title)")
+            XCTAssertLessThanOrEqual(title.split(separator: " ").count, 4, "\(name): \(title)")
         }
+        func checkNoRepeatedSource(_ name: String, _ title: String?) {
+            XCTAssertFalse(title?.hasPrefix("Pump ") ?? false, "\(name) repeats the Pump prefix: \(title ?? "")")
+        }
+        AlarmStatusResponse.AlarmResponseType.allCases.forEach { checkNoRepeatedSource("\($0)", $0.shortTitle) }
+        AlertStatusResponse.AlertResponseType.allCases.forEach { checkNoRepeatedSource("\($0)", $0.shortTitle) }
         AlarmStatusResponse.AlarmResponseType.allCases.forEach { check("\($0)", $0.notificationDescription, $0.shortTitle) }
         AlertStatusResponse.AlertResponseType.allCases.forEach { check("\($0)", $0.notificationDescription, $0.shortTitle) }
         CGMAlertStatusResponse.CGMAlert.allCases.forEach { check("\($0)", $0.notificationDescription, $0.shortTitle) }

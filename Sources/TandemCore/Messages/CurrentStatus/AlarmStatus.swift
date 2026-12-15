@@ -244,11 +244,11 @@ public class AlarmStatusResponse: Message, NotificationMessage {
                  .CARTRIDGE_ALARM_MOTOR_HALL_EFFECT_FAIL:
                 return String(localized: "Cartridge Error", comment: "Short notification title for the Tandem cartridge alarm")
             case .OCCLUSION_ALARM, .OCCLUSION_ALARM2:
-                return String(localized: "Occlusion Detected", comment: "Short notification title for the Tandem occlusion alarm")
+                return String(localized: "Occlusion", comment: "Short notification title for the Tandem occlusion alarm")
             case .PUMP_RESET_ALARM:
-                return String(localized: "Pump Reset", comment: "Short notification title for the Tandem pump reset alarm")
+                return String(localized: "Reset", comment: "Short notification title for the Tandem pump reset alarm")
             case .AUTO_OFF_ALARM:
-                return String(localized: "Pump Auto-Off", comment: "Short notification title for the Tandem auto-off alarm")
+                return String(localized: "Auto-Off", comment: "Short notification title for the Tandem auto-off alarm")
             case .EMPTY_CARTRIDGE_ALARM:
                 return String(localized: "Cartridge Empty", comment: "Short notification title for the Tandem empty cartridge alarm")
             case .TEMPERATURE_ALARM, .TEMPERATURE_ALARM2, .TEMPERATURE_ALARM3:
@@ -256,7 +256,7 @@ public class AlarmStatusResponse: Message, NotificationMessage {
             case .BATTERY_SHUTDOWN_ALARM:
                 return String(localized: "Battery Shutdown", comment: "Short notification title for the Tandem battery shutdown alarm")
             case .INVALID_DATE_ALARM:
-                return String(localized: "Invalid Pump Date", comment: "Short notification title for the Tandem invalid date alarm")
+                return String(localized: "Invalid Date", comment: "Short notification title for the Tandem invalid date alarm")
             case .RESUME_PUMP_ALARM, .RESUME_PUMP_ALARM2:
                 return String(localized: "Resume Pump", comment: "Short notification title for the Tandem resume pump alarm")
             case .ALTITUDE_ALARM:

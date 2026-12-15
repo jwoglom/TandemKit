@@ -290,7 +290,7 @@ public class AlertStatusResponse: Message, NotificationMessage {
             case .USB_CONNECTION_ALERT:
                 return String(localized: "USB Not Charging", comment: "Short notification title for the Tandem USB connection alert")
             case .LOW_POWER_ALERT, .LOW_POWER_ALERT2:
-                return String(localized: "Low Pump Battery", comment: "Short notification title for the Tandem low power alert")
+                return String(localized: "Low Battery", comment: "Short notification title for the Tandem low power alert")
             case .AUTO_OFF_ALERT:
                 return String(localized: "Auto-Off Warning", comment: "Short notification title for the Tandem auto-off alert")
             case .MAX_BASAL_RATE_ALERT:
@@ -318,7 +318,7 @@ public class AlertStatusResponse: Message, NotificationMessage {
             case .SENSOR_EXPIRING_ALERT:
                 return String(localized: "Sensor Expiring", comment: "Short notification title for the Tandem sensor expiring alert")
             case .PUMP_REBOOTING_ALERT:
-                return String(localized: "Pump Rebooting", comment: "Short notification title for the Tandem pump rebooting alert")
+                return String(localized: "Rebooting", comment: "Short notification title for the Tandem pump rebooting alert")
             case .CGM_GRAPH_REMOVED:
                 return String(localized: "CGM Graph Removed", comment: "Short notification title for the Tandem CGM graph removed alert")
             case .INCOMPLETE_CALIBRATION:
@@ -334,7 +334,7 @@ public class AlertStatusResponse: Message, NotificationMessage {
             case .BASAL_IQ_ALERT:
                 return String(localized: "Basal-IQ Reduced Basal", comment: "Short notification title for the Tandem Basal-IQ alert")
             case .TRANSMITTER_END_OF_LIFE:
-                return String(localized: "Transmitter End-of-Life", comment: "Short notification title for the Tandem transmitter end of life alert")
+                return String(localized: "Replace Transmitter Now", comment: "Short notification title for the Tandem transmitter end of life alert")
             case .CGM_ERROR, .CGM_ERROR2, .CGM_ERROR3:
                 return String(localized: "CGM Error", comment: "Short notification title for the Tandem CGM error alert")
             case .TRANSMITTER_EXPIRING_ALERT, .TRANSMITTER_EXPIRING_ALERT2, .TRANSMITTER_EXPIRING_ALERT3:
@@ -342,7 +342,7 @@ public class AlertStatusResponse: Message, NotificationMessage {
             case .CGM_UNAVAILABLE:
                 return String(localized: "CGM Unavailable", comment: "Short notification title for the Tandem CGM unavailable alert")
             case .FILL_TUBING_STILL_IN_PROGRESS:
-                return String(localized: "Fill Tubing Unfinished", comment: "Short notification title for the Tandem fill tubing in progress alert")
+                return String(localized: "Fill Tubing Not Completed", comment: "Short notification title for the Tandem fill tubing in progress alert")
             case .CONTROL_IQ_LOW:
                 return String(localized: "Control-IQ Reduced Basal", comment: "Short notification title for the Tandem Control-IQ low alert")
             case .DEVICE_PAIRED:

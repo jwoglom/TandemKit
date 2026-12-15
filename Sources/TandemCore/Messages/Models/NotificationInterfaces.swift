@@ -4,7 +4,7 @@ import Foundation
 public protocol NotificationEnum {
     var id: Int { get }
     var notificationDescription: String? { get }
-    /// Two-to-three word title for externally-surfaced notifications, where long titles wrap.
+    /// Short condition title, shown after "Pump Alarm: " and similar.
     var shortTitle: String? { get }
 }
 
