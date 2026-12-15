@@ -227,6 +227,49 @@ public class AlarmStatusResponse: Message, NotificationMessage {
                 return nil
             }
         }
+
+        /// Short title for this alarm, or nil when the bit has no known meaning.
+        public var shortTitle: String? {
+            switch self {
+            case .CARTRIDGE_ALARM_DELIVERY_NOT_STOPPED,
+                 .CARTRIDGE_ALARM_SPOOL_MOVE,
+                 .CARTRIDGE_ALARM_P2,
+                 .CARTRIDGE_ALARM_VENT_NOT_WORKING,
+                 .CARTRIDGE_ALARM_LIQ_EX,
+                 .CARTRIDGE_ALARM_DELIVERY_REQUEST_FAIL,
+                 .CARTRIDGE_ALARM_MOTOR_PICASSO,
+                 .CARTRIDGE_ALARM_MOTOR_CART_RANGE_LOW,
+                 .CARTRIDGE_ALARM_MOTOR_STALL,
+                 .CARTRIDGE_ALARM_MOTOR_VENT_STALL,
+                 .CARTRIDGE_ALARM_MOTOR_HALL_EFFECT_FAIL:
+                return String(localized: "Cartridge Error", comment: "Short notification title for the Tandem cartridge alarm")
+            case .OCCLUSION_ALARM, .OCCLUSION_ALARM2:
+                return String(localized: "Occlusion", comment: "Short notification title for the Tandem occlusion alarm")
+            case .PUMP_RESET_ALARM:
+                return String(localized: "Reset", comment: "Short notification title for the Tandem pump reset alarm")
+            case .AUTO_OFF_ALARM:
+                return String(localized: "Auto-Off", comment: "Short notification title for the Tandem auto-off alarm")
+            case .EMPTY_CARTRIDGE_ALARM:
+                return String(localized: "Cartridge Empty", comment: "Short notification title for the Tandem empty cartridge alarm")
+            case .TEMPERATURE_ALARM, .TEMPERATURE_ALARM2, .TEMPERATURE_ALARM3:
+                return String(localized: "Unsafe Temperature", comment: "Short notification title for the Tandem temperature alarm")
+            case .BATTERY_SHUTDOWN_ALARM:
+                return String(localized: "Battery Shutdown", comment: "Short notification title for the Tandem battery shutdown alarm")
+            case .INVALID_DATE_ALARM:
+                return String(localized: "Invalid Date", comment: "Short notification title for the Tandem invalid date alarm")
+            case .RESUME_PUMP_ALARM, .RESUME_PUMP_ALARM2:
+                return String(localized: "Resume Pump", comment: "Short notification title for the Tandem resume pump alarm")
+            case .ALTITUDE_ALARM:
+                return String(localized: "Unsafe Altitude", comment: "Short notification title for the Tandem altitude alarm")
+            case .STUCK_BUTTON_ALARM:
+                return String(localized: "Stuck Button", comment: "Short notification title for the Tandem stuck button alarm")
+            case .ATMOSPHERIC_PRESSURE_OUT_OF_RANGE_ALARM:
+                return String(localized: "Unsafe Air Pressure", comment: "Short notification title for the Tandem atmospheric pressure alarm")
+            case .CARTRIDGE_REMOVED_ALARM:
+                return String(localized: "Cartridge Removed", comment: "Short notification title for the Tandem cartridge removed alarm")
+            default: return nil
+            }
+        }
     }
 
     public var notificationCount: Int { alarms.count }

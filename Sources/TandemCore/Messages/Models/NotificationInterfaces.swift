@@ -4,10 +4,13 @@ import Foundation
 public protocol NotificationEnum {
     var id: Int { get }
     var notificationDescription: String? { get }
+    /// Short condition title, shown after "Pump Alarm: " and similar.
+    var shortTitle: String? { get }
 }
 
 public extension NotificationEnum {
     var notificationDescription: String? { nil }
+    var shortTitle: String? { nil }
 }
 
 /// Common surface for notification-carrying messages.

@@ -281,6 +281,75 @@ public class AlertStatusResponse: Message, NotificationMessage {
                 return nil
             }
         }
+
+        /// Short title for this alert, or nil when the bit has no known meaning.
+        public var shortTitle: String? {
+            switch self {
+            case .LOW_INSULIN_ALERT, .LOW_INSULIN_ALERT2:
+                return String(localized: "Low Insulin", comment: "Short notification title for the Tandem low insulin alert")
+            case .USB_CONNECTION_ALERT:
+                return String(localized: "USB Not Charging", comment: "Short notification title for the Tandem USB connection alert")
+            case .LOW_POWER_ALERT, .LOW_POWER_ALERT2:
+                return String(localized: "Low Battery", comment: "Short notification title for the Tandem low power alert")
+            case .AUTO_OFF_ALERT:
+                return String(localized: "Auto-Off Warning", comment: "Short notification title for the Tandem auto-off alert")
+            case .MAX_BASAL_RATE_ALERT:
+                return String(localized: "Max Basal Rate", comment: "Short notification title for the Tandem max basal rate alert")
+            case .POWER_SOURCE_ALERT:
+                return String(localized: "Charging Problem", comment: "Short notification title for the Tandem power source alert")
+            case .MIN_BASAL_ALERT, .MIN_BASAL_ALERT2:
+                return String(localized: "Minimum Basal Rate", comment: "Short notification title for the Tandem min basal alert")
+            case .INCOMPLETE_BOLUS_ALERT:
+                return String(localized: "Incomplete Bolus", comment: "Short notification title for the Tandem incomplete bolus alert")
+            case .INCOMPLETE_TEMP_RATE_ALERT:
+                return String(localized: "Incomplete Temp Rate", comment: "Short notification title for the Tandem incomplete temp rate alert")
+            case .INCOMPLETE_CARTRIDGE_CHANGE_ALERT:
+                return String(localized: "Incomplete Cartridge Change", comment: "Short notification title for the Tandem incomplete cartridge change alert")
+            case .INCOMPLETE_FILL_TUBING_ALERT:
+                return String(localized: "Incomplete Fill Tubing", comment: "Short notification title for the Tandem incomplete fill tubing alert")
+            case .INCOMPLETE_FILL_CANNULA_ALERT:
+                return String(localized: "Incomplete Fill Cannula", comment: "Short notification title for the Tandem incomplete fill cannula alert")
+            case .MAX_BASAL_ALERT:
+                return String(localized: "Max Basal Reached", comment: "Short notification title for the Tandem max basal alert")
+            case .LOW_TRANSMITTER_ALERT:
+                return String(localized: "Low Transmitter Battery", comment: "Short notification title for the Tandem low transmitter alert")
+            case .TRANSMITTER_ALERT:
+                return String(localized: "Transmitter Alert", comment: "Short notification title for the Tandem transmitter alert")
+            case .SENSOR_EXPIRING_ALERT:
+                return String(localized: "Sensor Expiring", comment: "Short notification title for the Tandem sensor expiring alert")
+            case .PUMP_REBOOTING_ALERT:
+                return String(localized: "Rebooting", comment: "Short notification title for the Tandem pump rebooting alert")
+            case .CGM_GRAPH_REMOVED:
+                return String(localized: "CGM Graph Removed", comment: "Short notification title for the Tandem CGM graph removed alert")
+            case .INCOMPLETE_CALIBRATION:
+                return String(localized: "Incomplete Calibration", comment: "Short notification title for the Tandem incomplete calibration alert")
+            case .CALIBRATION_TIMEOUT:
+                return String(localized: "Calibration Timeout", comment: "Short notification title for the Tandem calibration timeout alert")
+            case .INVALID_TRANSMITTER_ID:
+                return String(localized: "Invalid Transmitter ID", comment: "Short notification title for the Tandem invalid transmitter ID alert")
+            case .BUTTON_ALERT:
+                return String(localized: "Button Disabled", comment: "Short notification title for the Tandem button alert")
+            case .QUICK_BOLUS_ALERT:
+                return String(localized: "Incomplete Quick Bolus", comment: "Short notification title for the Tandem quick bolus alert")
+            case .BASAL_IQ_ALERT:
+                return String(localized: "Basal-IQ Reduced Basal", comment: "Short notification title for the Tandem Basal-IQ alert")
+            case .TRANSMITTER_END_OF_LIFE:
+                return String(localized: "Replace Transmitter Now", comment: "Short notification title for the Tandem transmitter end of life alert")
+            case .CGM_ERROR, .CGM_ERROR2, .CGM_ERROR3:
+                return String(localized: "CGM Error", comment: "Short notification title for the Tandem CGM error alert")
+            case .TRANSMITTER_EXPIRING_ALERT, .TRANSMITTER_EXPIRING_ALERT2, .TRANSMITTER_EXPIRING_ALERT3:
+                return String(localized: "Transmitter Expiring", comment: "Short notification title for the Tandem transmitter expiring alert")
+            case .CGM_UNAVAILABLE:
+                return String(localized: "CGM Unavailable", comment: "Short notification title for the Tandem CGM unavailable alert")
+            case .FILL_TUBING_STILL_IN_PROGRESS:
+                return String(localized: "Fill Tubing Not Completed", comment: "Short notification title for the Tandem fill tubing in progress alert")
+            case .CONTROL_IQ_LOW:
+                return String(localized: "Control-IQ Reduced Basal", comment: "Short notification title for the Tandem Control-IQ low alert")
+            case .DEVICE_PAIRED:
+                return String(localized: "Device Paired", comment: "Short notification title for the Tandem device paired alert")
+            default: return nil
+            }
+        }
     }
 
     public var notificationCount: Int { alerts.count }

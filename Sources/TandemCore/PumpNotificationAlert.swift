@@ -166,13 +166,36 @@ public extension NotificationItem {
         }
     }
 
-    /// Title for an externally-surfaced notification, e.g. "Pump Alarm".
+    /// Title for an externally-surfaced notification, e.g. "Pump Alarm: Occlusion".
+    /// Unknown bits, reminders and malfunctions use the category title alone, e.g. "Pump Alarm".
     var alertTitle: String {
+        guard let shortTitle else {
+            return alertSourceTitle
+        }
+        return "\(alertSourceTitle): \(shortTitle)"
+    }
+
+    /// Source and category of the notification, e.g. "Pump Alarm" or "CGM Alert".
+    var alertSourceTitle: String {
         switch type {
         case .cgmAlert:
             return type.title
         default:
             return "Pump \(type.title)"
+        }
+    }
+
+    /// Condition-specific short title, resolved from the category's enum by bit position.
+    var shortTitle: String? {
+        switch type {
+        case .alert:
+            return AlertStatusResponse.AlertResponseType(rawValue: Int(notificationId))?.shortTitle
+        case .alarm:
+            return AlarmStatusResponse.AlarmResponseType(rawValue: Int(notificationId))?.shortTitle
+        case .cgmAlert:
+            return CGMAlertStatusResponse.CGMAlert(rawValue: Int(notificationId))?.shortTitle
+        case .reminder, .malfunction:
+            return nil
         }
     }
 
