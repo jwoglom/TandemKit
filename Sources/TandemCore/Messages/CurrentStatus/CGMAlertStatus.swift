@@ -175,6 +175,71 @@ public class CGMAlertStatusResponse: Message, NotificationMessage {
             let rawName = String(describing: self)
             return rawName.hasPrefix("DEFAULT_CGM_ALERT") ? nil : rawName
         }
+
+        /// Short title for this CGM alert, or nil when the bit has no known meaning.
+        public var shortTitle: String? {
+            switch self {
+            case .FIXED_LOW_CGM_ALERT:
+                return String(localized: "Urgent Low Glucose", comment: "Short notification title for the Tandem fixed low CGM alert")
+            case .HIGH_CGM_ALERT:
+                return String(localized: "High Glucose", comment: "Short notification title for the Tandem high CGM alert")
+            case .LOW_CGM_ALERT:
+                return String(localized: "Low Glucose", comment: "Short notification title for the Tandem low CGM alert")
+            case .CALIBRATION_REQUEST_CGM_ALERT:
+                return String(localized: "Calibration Request", comment: "Short notification title for the Tandem calibration request CGM alert")
+            case .RISE_CGM_ALERT:
+                return String(localized: "Glucose Rising", comment: "Short notification title for the Tandem rise CGM alert")
+            case .RAPID_RISE_CGM_ALERT:
+                return String(localized: "Glucose Rising Fast", comment: "Short notification title for the Tandem rapid rise CGM alert")
+            case .FALL_CGM_ALERT:
+                return String(localized: "Glucose Falling", comment: "Short notification title for the Tandem fall CGM alert")
+            case .RAPID_FALL_CGM_ALERT:
+                return String(localized: "Glucose Falling Fast", comment: "Short notification title for the Tandem rapid fall CGM alert")
+            case .LOW_CALIBRATION_ERROR_CGM_ALERT, .HIGH_CALIBRATION_ERROR_CGM_ALERT:
+                return String(localized: "Calibration Error", comment: "Short notification title for the Tandem calibration error CGM alert")
+            case .SENSOR_FAILED_CGM_ALERT:
+                return String(localized: "Sensor Failed", comment: "Short notification title for the Tandem sensor failed CGM alert")
+            case .SENSOR_EXPIRING_CGM_ALERT, .SENSOR_EXPIRING_CGM_ALERT2:
+                return String(localized: "Sensor Expiring", comment: "Short notification title for the Tandem sensor expiring CGM alert")
+            case .SENSOR_EXPIRED_CGM_ALERT:
+                return String(localized: "Sensor Expired", comment: "Short notification title for the Tandem sensor expired CGM alert")
+            case .OUT_OF_RANGE_CGM_ALERT:
+                return String(localized: "CGM Signal Loss", comment: "Short notification title for the Tandem out of range CGM alert")
+            case .FIRST_START_CALIBRATION_CGM_ALERT, .SECOND_START_CALIBRATION_CGM_ALERT:
+                return String(localized: "Startup Calibration", comment: "Short notification title for the Tandem startup calibration CGM alert")
+            case .CALIBRATION_REQUIRED_CGM_ALERT:
+                return String(localized: "Calibration Required", comment: "Short notification title for the Tandem calibration required CGM alert")
+            case .LOW_TRANSMITTER_CGM_ALERT:
+                return String(localized: "Low Transmitter Battery", comment: "Short notification title for the Tandem low transmitter CGM alert")
+            case .TRANSMITTER_CGM_ALERT:
+                return String(localized: "Transmitter Error", comment: "Short notification title for the Tandem transmitter CGM alert")
+            case .URGENT_LOW_SOON_CGM_ALERT:
+                return String(localized: "Urgent Low Soon", comment: "Short notification title for the Tandem urgent low soon CGM alert")
+            case .SENSOR_REUSE:
+                return String(localized: "Sensor Reuse", comment: "Short notification title for the Tandem sensor reuse CGM alert")
+            case .TEMPERATURE_CGM_ALERT:
+                return String(localized: "CGM Temperature", comment: "Short notification title for the Tandem temperature CGM alert")
+            case .FAILED_CONNECTION_CGM_ALERT:
+                return String(localized: "CGM Connection Failed", comment: "Short notification title for the Tandem failed connection CGM alert")
+            case .CHECK_SENSOR_CGM_ALERT:
+                return String(localized: "Check Sensor", comment: "Short notification title for the Tandem check sensor CGM alert")
+            case .EGV_UNUSABLE_CGM_ALERT:
+                return String(localized: "Glucose Unavailable", comment: "Short notification title for the Tandem unusable reading CGM alert")
+            case .GRACE_PERIOD_START_CGM_ALERT:
+                return String(localized: "Grace Period Started", comment: "Short notification title for the Tandem grace period start CGM alert")
+            case .GRACE_PERIOD_EXPIRING_SOON_CGM_ALERT:
+                return String(localized: "Grace Period Ending", comment: "Short notification title for the Tandem grace period expiring CGM alert")
+            case .TRANSMITTER_EXPIRED_CGM_ALERT:
+                return String(localized: "Transmitter Expired", comment: "Short notification title for the Tandem transmitter expired CGM alert")
+            case .PUMP_BLUETOOTH_ERROR_CGM_ALERT:
+                return String(localized: "Pump Bluetooth Error", comment: "Short notification title for the Tandem pump Bluetooth error CGM alert")
+            case .TRANSMITTER_EXPIRING_CGM_ALERT, .TRANSMITTER_EXPIRING_CGM_ALERT2:
+                return String(localized: "Transmitter Expiring", comment: "Short notification title for the Tandem transmitter expiring CGM alert")
+            case .UNAVAILABLE_CGM_ALERT:
+                return String(localized: "CGM Unavailable", comment: "Short notification title for the Tandem CGM unavailable alert")
+            default: return nil
+            }
+        }
     }
 
     public var notificationCount: Int { alerts.count }
