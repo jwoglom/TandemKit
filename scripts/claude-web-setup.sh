@@ -2,7 +2,7 @@
 # Setup script for Claude Code on the web sessions working on TandemKit.
 #
 # Installs a Linux Swift toolchain, checks out the Trio base repository
-# (jwoglom-osaid/Trio @ dev) with this TandemKit working copy wired in as
+# (jwoglom/Trio @ dev, which tracks nightscout/Trio) with this TandemKit working copy wired in as
 # its TandemKit submodule path, and pre-warms the SwiftPM package caches so
 # `swift build` / `swift test` run quickly inside the session.
 #
@@ -39,7 +39,7 @@ if [ ! -f "$REPO_DIR/Package.swift" ]; then
 fi
 PARENT_DIR="$(dirname "$REPO_DIR")"
 TRIO_DIR="$PARENT_DIR/Trio"
-TRIO_URL="https://github.com/jwoglom-osaid/Trio.git"
+TRIO_URL="https://github.com/jwoglom/Trio.git"
 TRIO_BRANCH="dev"
 
 SUDO=""
@@ -96,14 +96,12 @@ export PATH="$SWIFT_HOME/usr/bin:$PATH"
 log "swift: $(swift --version 2>/dev/null | head -1)"
 
 # ---------------------------------------------------------------------------
-# 3. Trio base repository (jwoglom-osaid/Trio @ dev) as a sibling checkout,
+# 3. Trio base repository (jwoglom/Trio @ dev) as a sibling checkout,
 #    with this TandemKit working copy symlinked in as the TandemKit
 #    submodule path so Trio sees live edits.
-#    (Note: the TandemKit submodule URL in Trio's .gitmodules is SSH-only,
-#    and a recursive init would pull ~12 large unrelated LoopKit-family
+#    (Note: a recursive init would pull ~12 large unrelated LoopKit-family
 #    submodules, so we intentionally do NOT run `git submodule update
-#    --init --recursive`. jwoglom/Trio-tandem is not accessible
-#    anonymously, hence the jwoglom-osaid/Trio fork is used.)
+#    --init --recursive`.)
 # ---------------------------------------------------------------------------
 if [ -d "$TRIO_DIR/.git" ]; then
   log "Trio already cloned at $TRIO_DIR"
