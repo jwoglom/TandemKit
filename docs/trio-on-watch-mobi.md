@@ -183,6 +183,7 @@ All against faketandem or a stub; no pump.
 | The same run's integration job on macOS, fresh pairing on SwiftECC included | pass (27 tests) |
 | The same run's Trio job: `TrioIntegrationTests` against faketandem, Trio's `BasalRateConversionTests`, and Trio's Watch app for `arm64 arm64_32` | pass (19 tests; 7 tests; builds) |
 | The same run's Loop job | failed once on `testAnAutomaticBolusIsStoredByLoopAsAutomatic`, passed on a re-run. Not the loan: the delegate queue's grace ended as the bolus was enacted, the held batches and the bolus's first report reached Loop within 35 ms, and a `DoseStore` sync begun before the bolus deleted its mutable dose after it was added. Loop never revives one, so the finalized bolus stayed out of its doses |
+| macOS workflow's Trio job on Trio `deab0d622` (run 49491319429): the loan's decision-table, flow and invariant suites in the iPhone simulator, and the Watch app tests on a watch simulator, with the watch asking the phone's epoch at a hand-back resend | pass (the suites; 118 Watch app tests) |
 
 Harness runs of the loan on a paired iPhone and watch simulator against faketandem (`trio-e2e-tandemkit.yml`), each
 on the branch heads of the time:
