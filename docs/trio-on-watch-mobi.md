@@ -121,6 +121,8 @@ Known gaps, each erring toward more insulin counted:
   do miscount, as they do with no loan. Over a loan the changes cancel, down to the difference between the rates in
   force at its two ends, so the audit's 0.15 U band is passed only when those are more than about 1.8 U/hr apart.
   The total itself no longer adds to this: it takes the cycle in progress at each read for the seconds it had run.
+  Trio's audit tests hold the band there: late rate changes between end rates 1.8 U/hr apart book nothing, and
+  1.83 U/hr apart book the excess or report a shortfall, so a change to the 0.15 U fails one of them.
 - When the watch's records never arrive, the lender's history reports the loan's doses after the Take Back audit has
   booked them as an external bolus. Trio recomputes the audit of a window whenever a pump record dated inside it is
   stored (`WatchLoanCoordinator.pumpRecordsStored`), which replaces that bolus. A notice already shown stays.
@@ -184,6 +186,7 @@ All against faketandem or a stub; no pump.
 | The same run's Trio job: `TrioIntegrationTests` against faketandem, Trio's `BasalRateConversionTests`, and Trio's Watch app for `arm64 arm64_32` | pass (19 tests; 7 tests; builds) |
 | The same run's Loop job | failed once on `testAnAutomaticBolusIsStoredByLoopAsAutomatic`, passed on a re-run. Not the loan: the delegate queue's grace ended as the bolus was enacted, the held batches and the bolus's first report reached Loop within 35 ms, and a `DoseStore` sync begun before the bolus deleted its mutable dose after it was added. Loop never revives one, so the finalized bolus stayed out of its doses |
 | macOS workflow's Trio job on Trio `deab0d622` (run 49491319429): the loan's decision-table, flow and invariant suites in the iPhone simulator, and the Watch app tests on a watch simulator, with the watch asking the phone's epoch at a hand-back resend | pass (the suites; 118 Watch app tests) |
+| macOS workflow's Trio job on Trio `aed1de19f` (run 50006984901): the audit suite with the two tests of the band against a pump's late rate changes | pass. On Linux, the audit source and its tests in a scratch package: 17 pass, and the limit set to 0.14, 0.149, 0.152 or 0.16 U fails one of the two |
 
 Harness runs of the loan on a paired iPhone and watch simulator against faketandem (`trio-e2e-tandemkit.yml`), each
 on the branch heads of the time:
