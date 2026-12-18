@@ -637,7 +637,7 @@
     // Failable and sorting, as real LoopKit's DailyValueSchedule is.
     @available(macOS 13.0, iOS 14.0, *) public struct BasalRateSchedule: Codable, Equatable {
         public private(set) var items: [RepeatingScheduleValue<Double>]
-        public private(set) var timeZone: TimeZone
+        public var timeZone: TimeZone
 
         public init?(dailyItems: [RepeatingScheduleValue<Double>], timeZone: TimeZone? = nil) {
             let sorted = dailyItems.sorted { $0.startTime < $1.startTime }
