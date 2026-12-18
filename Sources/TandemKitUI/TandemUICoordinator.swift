@@ -145,7 +145,11 @@ class TandemUICoordinator: UINavigationController, PumpManagerOnboarding, Comple
     private func viewControllerForScreen(_ screen: TandemScreen) -> UIViewController {
         switch screen {
         case .setup:
-            let view = TandemKitSetupView(nextAction: { [weak self] in self?.stepFinished() })
+            let view = TandemKitSetupView(
+                nextAction: { [weak self] in self?.stepFinished() },
+                deleteAction: ownsPumpManager ? nil : { [weak self] in self?.deletePumpManager() },
+                pumpSaved: pumpManager.hasSavedPump
+            )
             return hostingController(
                 rootView: view,
                 title: String(localized: "Tandem Mobi Setup", comment: "Title for TandemKitSetupView")
@@ -406,12 +410,16 @@ class TandemUICoordinator: UINavigationController, PumpManagerOnboarding, Comple
         if let nextStep = currentScreen.next() {
             navigateTo(nextStep)
         } else {
-            // Held to the end: Trio's sheet lets this flow go once its pump manager is nil, and then only
-            // this call dismisses the sheet.
-            Task { @MainActor in
-                await self.pumpManager.delete()
-                self.completionDelegate?.completionNotifyingDidComplete(self)
-            }
+            deletePumpManager()
+        }
+    }
+
+    func deletePumpManager() {
+        // Held to the end: Trio's sheet lets this flow go once its pump manager is nil, and then only
+        // this call dismisses the sheet.
+        Task { @MainActor in
+            await self.pumpManager.delete()
+            self.completionDelegate?.completionNotifyingDidComplete(self)
         }
     }
 

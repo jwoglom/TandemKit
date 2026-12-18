@@ -90,6 +90,33 @@ import XCTest
         wait(for: [recorder.done], timeout: 5)
     }
 
+    func testAHostHeldManagerWithoutAPairingCanBeDeletedFromSetup() {
+        let manager = TandemPumpManager(state: TandemPumpManagerState(rawValue: [:]), bluetooth: StubPumpBluetooth())
+        let delegate = MockPumpManagerDelegate()
+        manager.pumpManagerDelegate = delegate
+        manager.delegateQueue = DispatchQueue(label: "delete-from-setup-test")
+        let recorder = CompletionRecorder(expectation(description: "the host is told the flow is done"))
+        let coordinator = TandemUICoordinator(pumpManager: manager, colorPalette: palette, allowDebugFeatures: false)
+        coordinator.completionDelegate = recorder
+        XCTAssertFalse(manager.isOnboarded)
+        XCTAssertFalse(manager.hasSavedPump)
+        XCTAssertEqual(coordinator.getInitialScreen(), .setup)
+        coordinator.screenStack = [.setup]
+
+        coordinator.deletePumpManager()
+
+        wait(for: [recorder.done], timeout: 5)
+        XCTAssertEqual(delegate.willDeactivateCount, 1)
+    }
+
+    func testAPairingLeftPartWayStillCountsAsASavedPump() {
+        let manager = TandemPumpManager(state: TandemPumpManagerState(rawValue: [:]), bluetooth: StubPumpBluetooth())
+        manager.state.pumpState.peripheralUuid = UUID().uuidString
+
+        XCTAssertFalse(manager.isOnboarded)
+        XCTAssertTrue(manager.hasSavedPump)
+    }
+
     func testSavingTheInsulinTypeFromSettingsReturnsToSettings() {
         let manager = TandemPumpManager(state: TandemPumpManagerState(rawValue: [:]), bluetooth: StubPumpBluetooth())
         let coordinator = TandemUICoordinator(pumpManager: manager, colorPalette: palette, allowDebugFeatures: false)
