@@ -4,6 +4,7 @@ import SwiftUI
 
 struct TandemKitSetupView: View {
     @Environment(\.dismissAction) private var dismiss
+    @Environment(\.guidanceColors) private var guidanceColors
 
     let nextAction: () -> Void
     /// Set when the host already holds the manager, which setup's Cancel leaves in place.
@@ -61,7 +62,7 @@ struct TandemKitSetupView: View {
                     } label: {
                         Text("Delete", comment: "Toolbar button on Tandem setup to delete a pump the app already holds")
                     }
-                    .tint(.red)
+                    .tint(guidanceColors.critical)
                 }
             }
         }
