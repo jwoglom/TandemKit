@@ -73,7 +73,7 @@ a direct call from a driver queue crashes it, as a backfill tick reading
 `startDateToFilterNewPumpEvents` from the command queue did. `pumpDelegate.call` is a
 `queue.sync`, which deadlocks a caller already on the delegate queue. The exception is
 `pumpManagerWantsDeletion`, which is async and awaited off it, as LoopKit's default `delete()` does;
-`delete()` first takes a turn on the queue, so it follows every batch sent before it.
+`delete()` first waits for the host to store every batch sent before it.
 
 Nothing goes out until the host has set both the delegate and its queue (`canNotifyDelegate`):
 `pumpDelegate.queue` reads `.main` until then, and Trio sets the delegate first. Loop next-dev
@@ -222,6 +222,10 @@ host queue, so its state stays behind its lock.
   dismiss, stays acknowledged.
 
 ### Pump event batches
+- A batch goes to the host only once it has called back for the one before, or after
+  `pumpEventBatchCompletionTimeout`: Loop's `DoseStore` stores batches that arrive together at once,
+  and a sync that read before a new mutable dose was stored deletes that dose for good. The
+  reservoir reading and `delete()` wait behind them too (`afterPendingPumpEventBatches`).
 - Nothing reaches the host that ends before it starts or starts more than a minute ahead of the
   phone (`HostDoseDates`): Trio's Apple Health upload threw on such a temp basal at every launch
   until its row was deleted. Each one it catches is a misdated dose upstream and logs an error.

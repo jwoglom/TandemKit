@@ -119,6 +119,26 @@ nonisolated final class MockPumpManagerDelegate: PumpManagerDelegate {
     var didUpdateStateExpectation: XCTestExpectation?
     /// Fulfilled on every `hasNewPumpEvents`, when set.
     var didReceivePumpEventsExpectation: XCTestExpectation?
+
+    /// When set, `hasNewPumpEvents` keeps its completion for `finishNextPumpEventBatch()`, as a host
+    /// still storing the batch does.
+    var holdsPumpEventCompletions: Bool {
+        get { synchronized { _holdsPumpEventCompletions } }
+        set { synchronized { _holdsPumpEventCompletions = newValue } }
+    }
+
+    private var _holdsPumpEventCompletions = false
+    private var heldPumpEventCompletions: [(Error?) -> Void] = []
+
+    /// Calls back for the oldest batch still held; false if none is.
+    @discardableResult
+    func finishNextPumpEventBatch() -> Bool {
+        let completion: ((Error?) -> Void)? = synchronized {
+            heldPumpEventCompletions.isEmpty ? nil : heldPumpEventCompletions.removeFirst()
+        }
+        completion?(nil)
+        return completion != nil
+    }
     /// Fulfilled on every `didReadReservoirValue`, when set.
     var didReadReservoirExpectation: XCTestExpectation?
 
@@ -366,7 +386,7 @@ nonisolated final class MockPumpManagerDelegate: PumpManagerDelegate {
         completion: @escaping (Error?) -> Void
     ) {
         expectDelegateQueue(of: manager)
-        synchronized {
+        let held: Bool = synchronized {
             let batch = PumpEventBatch(
                 events: events,
                 lastReconciliation: lastReconciliation,
@@ -375,9 +395,15 @@ nonisolated final class MockPumpManagerDelegate: PumpManagerDelegate {
             _pumpEvents += events
             _pumpEventBatches.append(batch)
             record(.pumpEvents(batch))
+            if _holdsPumpEventCompletions {
+                heldPumpEventCompletions.append(completion)
+            }
+            return _holdsPumpEventCompletions
         }
         didReceivePumpEventsExpectation?.fulfill()
-        completion(nil)
+        if !held {
+            completion(nil)
+        }
     }
 
     func pumpManager(
