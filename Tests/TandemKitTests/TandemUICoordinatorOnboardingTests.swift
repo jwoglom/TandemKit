@@ -93,7 +93,6 @@ import XCTest
         let manager = TandemPumpManager(state: TandemPumpManagerState(rawValue: [:]), bluetooth: StubPumpBluetooth())
         let delegate = MockPumpManagerDelegate()
         manager.pumpManagerDelegate = delegate
-        manager.delegateQueue = DispatchQueue(label: "delete-from-setup-test")
         let recorder = CompletionRecorder(expectation(description: "the host is told the flow is done"))
         let coordinator = TandemUICoordinator(pumpManager: manager, colorPalette: palette, allowDebugFeatures: false)
         coordinator.completionDelegate = recorder
