@@ -37,7 +37,7 @@ extension TandemPumpManager {
             trigger: .immediate,
             interruptionLevel: .timeSensitive
         )
-        pumpDelegate.notify { delegate in
+        notifyHost { delegate in
             guard let delegate else { return }
             Task { await delegate.issueAlert(alert) }
         }

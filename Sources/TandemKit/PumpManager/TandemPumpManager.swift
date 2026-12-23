@@ -55,8 +55,8 @@ public class TandemPumpManager: PumpManager, Pluggable {
         let replacePendingEvents: Bool
     }
 
-    /// `pumpDelegate.notify` hops onto a queue that is `.main` until the host sets one, so the
-    /// decision to hold rather than send has to be made synchronously.
+    /// `pumpDelegate.notify` runs its block later, so the decision to hold rather than send is made
+    /// synchronously.
     private var pendingPumpEventBatches: [PendingPumpEventBatch] = []
     private let pendingPumpEventLock = NSLock()
     /// What was held when setup's first history load started, so a Try Again counts what the failed
@@ -77,6 +77,27 @@ public class TandemPumpManager: PumpManager, Pluggable {
     // Status is published from the command, CoreBluetooth and delegate queues at once; two
     // unserialized swaps of oldState release the same snapshot twice.
     private let publishLock = NSLock()
+
+    // Set by the delegate call that asks the host to delete the manager. The host may still save
+    // `rawValue` on any call that reaches it after that (Loop wrote its deleted manager's state back
+    // when a history pass running at the deletion reported after it), so `notifyHost` drops them.
+    private let deletionLock = NSLock()
+    private var _hostWasAskedToDelete = false
+    var hostWasAskedToDelete: Bool {
+        deletionLock.lock()
+        defer { deletionLock.unlock() }
+        return _hostWasAskedToDelete
+    }
+
+    /// `pumpDelegate.notify`, but a block that comes after the one asking the host to delete the
+    /// manager does nothing.
+    @discardableResult
+    func notifyHost(_ block: @escaping (PumpManagerDelegate?) async -> Void) -> Task<Void, Never> {
+        pumpDelegate.notify { [weak self] delegate in
+            guard self?.hostWasAskedToDelete != true else { return }
+            await block(delegate)
+        }
+    }
 
     // Those queues all read and write state. It holds class references (UnfinalizedDose), so an
     // unserialized write can over-release them; `_modify` keeps `state.x = y` one locked access.
@@ -293,28 +314,9 @@ public class TandemPumpManager: PumpManager, Pluggable {
     }
     #endif
 
-    public var delegateQueue: DispatchQueue! {
-        get {
-            pumpDelegate.queue
-        }
-        set {
-            pumpDelegate.queue = newValue
-            hasDelegateQueue = newValue != nil
-            deliverStateMissedByTheDelegate()
-        }
-    }
-
-    /// `pumpDelegate.queue` reads back as `.main` until the host sets one, and the host asserts its
-    /// delegate methods run on its own queue, so this cannot be inferred from the holder. Also set
-    /// once a host that never sets one is taken to want `.main` (`adoptMainQueueIfTheHostSetNone`).
-    private var hasDelegateQueue = false
-
-    /// Long enough for a host that sets its queue right after the delegate (Trio) to have done so.
-    static let unsetDelegateQueueGrace: TimeInterval = 1
-
     private static func makeStatus(from state: TandemPumpManagerState) -> PumpManagerStatus {
         PumpManagerStatus(
-            timeZone: TimeZone.current,
+            timeZone: state.scheduleTimeZone,
             device: state.deviceInfo,
             pumpBatteryChargeRemaining: state.lastBatteryReading?.chargeRemaining,
             basalDeliveryState: state.basalDeliveryState,
@@ -471,13 +473,13 @@ public class TandemPumpManager: PumpManager, Pluggable {
         oldState = TandemPumpManagerState(rawValue: current.rawValue)
         publishLock.unlock()
 
-        // Until the host sets its queue this would land on `.main`; attaching sends the status then.
-        if canNotifyDelegate, let delegate = pumpManagerDelegate {
-            pumpDelegate.queue.async { [weak self] in
-                guard let self = self else { return }
+        // Attaching sends the status that went out before the host adopted the manager.
+        if canNotifyDelegate {
+            notifyHost { [weak self] delegate in
+                guard let self, let delegate else { return }
 
                 if includingState {
-                    delegate.pumpManagerDidUpdateState(self)
+                    await delegate.pumpManagerDidUpdateState(self)
                 }
                 delegate.pumpManager(self, didUpdate: status, oldStatus: oldStatus)
             }
@@ -499,9 +501,9 @@ public class TandemPumpManager: PumpManager, Pluggable {
     }
 
     private func notifyPumpManagerDelegateOfError(_ error: PumpCommError) {
-        guard let delegate = pumpManagerDelegate, let queue = delegateQueue else { return }
-        queue.async {
-            delegate.pumpManager(self, didError: PumpManagerError.communication(error))
+        guard canNotifyDelegate else { return }
+        notifyHost { delegate in
+            await delegate?.pumpManager(self, didError: PumpManagerError.communication(error))
         }
     }
 
@@ -572,34 +574,18 @@ public class TandemPumpManager: PumpManager, Pluggable {
         set {
             pumpDelegate.delegate = newValue
             deliverStateMissedByTheDelegate()
-            if newValue != nil, !hasDelegateQueue {
-                DispatchQueue.main.asyncAfter(deadline: .now() + Self.unsetDelegateQueueGrace) { [weak self] in
-                    self?.adoptMainQueueIfTheHostSetNone()
-                }
-            }
         }
     }
 
-    /// Loop next-dev sets no pump delegate queue and takes its calls on `.main`, where the holder
-    /// sends them. Holding reports for a queue that never comes left Loop dosing without counting
-    /// what it delivered.
-    private func adoptMainQueueIfTheHostSetNone() {
-        guard pumpDelegate.delegate != nil, !hasDelegateQueue else { return }
-        logger.info("The host set no delegate queue; reporting to it on the main queue")
-        hasDelegateQueue = true
-        deliverStateMissedByTheDelegate()
-    }
-
     /// Catches the host up on what only gets pushed once, since the manager reads the pump before
-    /// the host adopts it. Called from both setters — the host sets them one after the other (Trio
-    /// sets the delegate first) and `notify` needs both — so whichever lands second does the work.
+    /// the host adopts it.
     private func deliverStateMissedByTheDelegate() {
-        guard pumpDelegate.delegate != nil, hasDelegateQueue else { return }
+        guard canNotifyDelegate else { return }
 
         TandemLogger.pumpManager = self
         bluetooth.pumpManagerWasAdopted()
         // Not pumpManagerDidUpdateState: Loop and Trio save rawValue on the main thread right after
-        // attaching, and its save from their delegate queue races that one.
+        // attaching, and a save from this call races that one.
         notifyDelegate(includingState: false)
         flushPendingPumpEvents()
         flushPendingReservoirReading()
@@ -843,6 +829,16 @@ public class TandemPumpManager: PumpManager, Pluggable {
     }
 
     public func enactBolus(
+        doseId: UUID,
+        units: Double,
+        activationType: BolusActivationType,
+        completion: @escaping (_ error: PumpManagerError?) -> Void
+    ) {
+        enactBolus(decisionId: doseId, units: units, activationType: activationType, completion: completion)
+    }
+
+    /// `decisionId` is the host's `doseId`; nil for a dose no host asked for (the virtual pump's).
+    func enactBolus(
         decisionId: UUID?,
         units: Double,
         activationType: BolusActivationType,
@@ -1261,6 +1257,16 @@ public class TandemPumpManager: PumpManager, Pluggable {
     }
 
     public func enactTempBasal(
+        doseId: UUID,
+        unitsPerHour: Double,
+        for duration: TimeInterval,
+        completion: @escaping (_ error: PumpManagerError?) -> Void
+    ) {
+        enactTempBasal(decisionId: doseId, unitsPerHour: unitsPerHour, for: duration, completion: completion)
+    }
+
+    /// `decisionId` is the host's `doseId`; nil for a temp no host asked for (TandemKit's own settings).
+    func enactTempBasal(
         decisionId: UUID?,
         unitsPerHour: Double,
         for duration: TimeInterval,
@@ -2178,6 +2184,8 @@ public class TandemPumpManager: PumpManager, Pluggable {
 
             // Read on the clock just replaced.
             self.lastPumpClockReading = nil
+            self.state.basalRateSchedule.timeZone = TandemPumpManagerState.currentFixedTimeZone
+            self.notifyDelegateStateUpdated()
             if let offset {
                 self.reportPumpClockAdjustment(by: -offset)
             } else {
@@ -2205,17 +2213,16 @@ public class TandemPumpManager: PumpManager, Pluggable {
         #endif
         bluetooth.deactivate()
         telemetryScheduler.cancelAll()
-        // Loop next-dev, deleting within the grace of setting a delegate with no queue, lost what was held for it.
-        if pumpDelegate.delegate != nil, !hasDelegateQueue {
-            await MainActor.run { adoptMainQueueIfTheHostSetNone() }
-        }
         finalizeHeldDosesForDeactivation()
 
-        // A turn on the delegate queue, behind the batches above, so the host stores them before deleting.
-        let delegate = await withCheckedContinuation { (continuation: CheckedContinuation<PumpManagerDelegate?, Never>) in
-            pumpDelegate.notify { continuation.resume(returning: $0) }
-        }
-        await delegate?.pumpManagerWantsDeletion(self)
+        // Behind the batches above, so the host stores them before deleting, and ahead of anything a
+        // pass still running reports, which `notifyHost` then drops.
+        await notifyHost { [self] delegate in
+            deletionLock.lock()
+            _hostWasAskedToDelete = true
+            deletionLock.unlock()
+            await delegate?.pumpManagerWantsDeletion(self)
+        }.value
     }
 
     /// A setup flow left before the host was handed the manager (#603). Nothing owns it from here, so
@@ -3163,9 +3170,9 @@ extension TandemPumpManager {
         pendingPumpClockAdjustmentLock.unlock()
         guard !adjustments.isEmpty else { return }
 
-        pumpDelegate.notify { delegate in
+        notifyHost { delegate in
             for adjustment in adjustments {
-                delegate?.pumpManager(self, didAdjustPumpClockBy: adjustment)
+                await delegate?.pumpManager(self, didAdjustPumpClockBy: adjustment)
             }
         }
     }
@@ -3180,14 +3187,13 @@ extension TandemPumpManager {
         deliverPumpEventBatches(batches)
     }
 
-    /// The host asserts its delegate methods run on the queue it set, so a delegate without a
-    /// queue is not somewhere events can be sent. Also whether a host has adopted the manager at all.
+    /// Whether a host has adopted the manager.
     var canNotifyDelegate: Bool {
-        pumpDelegate.delegate != nil && hasDelegateQueue
+        pumpDelegate.delegate != nil
     }
 
     private func deliverPumpEventBatches(_ batches: [PendingPumpEventBatch]) {
-        pumpDelegate.notify { delegate in
+        notifyHost { delegate in
             guard let delegate = delegate else {
                 // Front, to keep the emission order.
                 self.holdPumpEventBatches(batches, atFront: true)
@@ -3203,17 +3209,22 @@ extension TandemPumpManager {
                     hostNow: self.clock.now,
                     from: self
                 )
-                let completion: (Error?) -> Void = { VirtualPumpControl.delegateDidFinish(logged, error: $0, from: self) }
+                let finished: (Error?) -> Void = { VirtualPumpControl.delegateDidFinish(logged, error: $0, from: self) }
                 #else
-                let completion: (Error?) -> Void = { _ in }
+                let finished: (Error?) -> Void = { _ in }
                 #endif
-                delegate.pumpManager(
-                    self,
-                    hasNewPumpEvents: batch.events,
-                    lastReconciliation: batch.lastReconciliation,
-                    replacePendingEvents: batch.replacePendingEvents,
-                    completion: completion
-                )
+                do {
+                    try await delegate.pumpManager(
+                        self,
+                        hasNewPumpEvents: batch.events,
+                        lastReconciliation: batch.lastReconciliation,
+                        replacePendingEvents: batch.replacePendingEvents
+                    )
+                    finished(nil)
+                } catch {
+                    self.logger.error("The host failed to store \(batch.events.count) pump event(s): \(error.localizedDescription)")
+                    finished(error)
+                }
             }
         }
     }
@@ -3288,8 +3299,11 @@ extension TandemPumpManager {
         return pumpScheduledBasalRate(at: date)
     }
 
+    /// Loop runs its schedules on the status's time zone, Trio on the phone's wall clock.
     var hostBasalSchedule: HostBasalSchedule {
-        HostBasalSchedule(state.basalRateSchedule)
+        hostApp == .trio
+            ? HostBasalSchedule(state.basalRateSchedule)
+            : HostBasalSchedule(state.basalRateSchedule, timeZone: state.scheduleTimeZone)
     }
 
     var pumpBasalSchedule: HostBasalSchedule {

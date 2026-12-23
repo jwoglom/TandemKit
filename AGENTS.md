@@ -66,24 +66,20 @@ Insulin amounts are compared and converted in whole milliunits, through
 `TandemPumpCapabilities.milliunits(_:)` and `floor(_:ontoGrid:)`, never by `==` or `Int(x * 1000)`
 on the Doubles. A discrepancy that rounding explains never fails a command.
 
-### Delegate queue
-`PumpManagerDelegate` methods are only called through `pumpDelegate.notify` or
-`delegateQueue.async`. Loop opens them with `dispatchPrecondition(condition: .onQueue(queue))`, so
-a direct call from a driver queue crashes it, as a backfill tick reading
-`startDateToFilterNewPumpEvents` from the command queue did. `pumpDelegate.call` is a
-`queue.sync`, which deadlocks a caller already on the delegate queue. The exception is
-`pumpManagerWantsDeletion`, which is async and awaited off it, as LoopKit's default `delete()` does;
-`delete()` first takes a turn on the queue, so it follows every batch sent before it.
+### Delegate calls
+`PumpManagerDelegate` methods are only called through `pumpDelegate.notify`, which runs its blocks
+one at a time, in the order they were made, each awaiting the delegate (LoopKit#696). A block holds
+the delegate as it was when the block was made. `delete()` awaits a block made after the batches it
+finalizes, so the host stores them before it deletes the manager.
 
-Nothing goes out until the host has set both the delegate and its queue (`canNotifyDelegate`):
-`pumpDelegate.queue` reads `.main` until then, and Trio sets the delegate first. Loop next-dev
-sets no queue and takes its pump calls on `.main`, so a delegate still without a queue
-`unsetDelegateQueueGrace` later is reported to on `.main`. `delete()` inside that grace adopts `.main` at
-once, or what is held, the "Pump Removed" included, goes with the manager.
-`deliverStateMissedByTheDelegate` replays what was held once the second one lands, with the status
-but not `pumpManagerDidUpdateState`: Loop and Trio save `rawValue` on the main thread right after
-attaching, and a second save from their delegate queue races it (Trio's launch hung in a Thread
+Nothing goes out until the host has set the delegate (`canNotifyDelegate`).
+`deliverStateMissedByTheDelegate` replays what was held then, with the status but not
+`pumpManagerDidUpdateState`: Loop and Trio save `rawValue` on the main thread right after
+attaching, and a second save from the manager's call races it (Trio's launch hung in a Thread
 Sanitizer report of it).
+
+Tests wait for the delegate with `waitForDelegateCalls()`, which blocks its thread; never call it
+from a task.
 
 Both hosts save the whole `rawValue` on every `pumpManagerDidUpdateState`, so a reading the host
 doesn't use waits for the next state change instead of notifying: `fetchInsulinOnBoard` answers
@@ -531,8 +527,13 @@ host queue, so its state stays behind its lock.
   the request: delivery never exceeds the request on either side, and the host can only over-count,
   until the change. Segment changes come from the host's schedule on the pump's clock
   (`pumpSegmentChanges`), which is the pump's profile whenever non-zero temps are allowed.
-- The host's schedule is read by the phone's wall clock (`getScheduledBasalRate`), the pump's by
-  its own, which observes no DST (`pumpScheduledBasalRate`, on `pumpWallClockShift`), and neither by
+- The schedules run on one fixed UTC offset, `scheduleTimeZone` (the basal schedule's zone, never a
+  DST-following one), which `status.timeZone` reports and Loop puts all its schedules on. It follows
+  the pump's clock, to the quarter hour: it moves when the pump's clock is set (`writePumpTime` or
+  the pump's menu, found by a clock read), never at a phone DST or zone change.
+- The host's schedule (`getScheduledBasalRate`) is read on `scheduleTimeZone` for Loop and on the
+  phone's wall clock for Trio, which runs its schedules by the phone's clock. The pump's is read by
+  its own clock (`pumpScheduledBasalRate`, on `pumpWallClockShift`). Neither is read by
   the time since midnight, which runs an hour off the wall clock from a DST change to the next
   midnight. On a fall-back day that took a pump's 0.5 U/hr at 05:00 for its 06:00 segment's 0.7,
   refused temp basals for the hour, and cut a running temp at a segment change an hour early.

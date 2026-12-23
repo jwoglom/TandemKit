@@ -27,11 +27,26 @@ extension TandemPumpManager {
             if abs(step) >= TandemPumpManagerState.pumpClockStepThreshold {
                 logger.warning("The pump's clock moved \(Int(step.rounded())) s since it was last read; it was set")
                 state.lastPumpClockStep = PumpClockStep(foundAt: checkedAt, by: step)
+                followPumpClockWithScheduleTimeZone()
             }
         }
 
         notifyDelegateStateUpdated()
         reconcilePumpClockSkewAlert()
+    }
+
+    /// After a read finds the pump's clock was set, the schedules move to it. Drift alone, a phone DST
+    /// or zone change, or a first read never move them: the clock skew temp covers those.
+    func followPumpClockWithScheduleTimeZone() {
+        guard TandemPumpManagerState.trustsPumpClockOffset(state.pumpClockOffset),
+              let zone = TandemPumpManagerState.fixedTimeZone(secondsFromGMT: state.pumpWallClockShift),
+              abs(state.pumpWallClockShift - TimeInterval(zone.secondsFromGMT())) < TandemPumpManagerState.scheduleTimeZoneTolerance,
+              zone.secondsFromGMT() != state.scheduleTimeZone.secondsFromGMT()
+        else {
+            return
+        }
+        logger.info("Schedules move from \(state.scheduleTimeZone.identifier) to the pump's clock, \(zone.identifier)")
+        state.basalRateSchedule.timeZone = zone
     }
 
     @discardableResult func fetchControlIQStatus() -> ControlIQInfoAbstractResponse? {
@@ -131,7 +146,7 @@ extension TandemPumpManager {
         case let previous? where previous != serial:
             logger.warning("A different pump is paired; reporting a pump replacement")
             emitPumpEvents([NewPumpEvent.pumpReplacement(date: now)], replacePendingEvents: false)
-            pumpDelegate.notify { $0?.pumpManagerPumpWasReplaced(self) }
+            notifyHost { await $0?.pumpManagerPumpWasReplaced(self) }
         default:
             break
         }
@@ -656,9 +671,9 @@ extension TandemPumpManager {
             return
         }
 
-        // Cleared here, not on the delegate queue: every batch flushes, and several can go out before it runs.
+        // Cleared here, not in the delegate call: every batch flushes, and several can go out before it runs.
         state.lastReservoirReadingNeedsReport = false
-        pumpDelegate.notify { delegate in
+        notifyHost { delegate in
             guard let delegate = delegate else {
                 self.logger.warning("No pump delegate; holding reservoir reading until one attaches")
                 if self.state.lastReservoirReading?.startDate == reading.startDate {
@@ -669,12 +684,11 @@ extension TandemPumpManager {
 
             self.logger.info("Reporting \(String(format: "%.2f", reading.unitVolume)) U to the host app")
 
-            delegate.pumpManager(
-                self,
-                didReadReservoirValue: reading.unitVolume,
-                at: reading.startDate,
-                completion: { _ in }
-            )
+            do {
+                _ = try await delegate.pumpManager(self, didReadReservoirValue: reading.unitVolume, at: reading.startDate)
+            } catch {
+                self.logger.error("The host failed to store the reservoir reading: \(error.localizedDescription)")
+            }
             self.notifyDelegateStateUpdated()
         }
     }
@@ -1066,7 +1080,7 @@ extension TandemPumpManager {
 
         let minutes = max(1, Int((abs(state.pumpClockOffset) / 60).rounded()))
         let identifier = Self.alertIdentifier(Self.pumpClockSkewAlertIdentifier)
-        pumpDelegate.notify { delegate in
+        notifyHost { delegate in
             guard let delegate, skewed != self.state.pumpClockSkewAlertIssued else { return }
 
             if skewed {
