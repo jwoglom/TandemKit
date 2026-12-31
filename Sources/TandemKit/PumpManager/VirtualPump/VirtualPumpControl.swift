@@ -247,7 +247,7 @@ enum VirtualPumpControl {
         case alarm, alarmClear, basal, bolus, prime, resume, rewind, suspend, tempBasal
         case replaceReservoir, replacePump, replaceInfusionSet
 
-        /// Nil for a time zone sync, which the driver never reports.
+        /// Nil for the types the driver never reports. A default, as newer LoopKits have more of them.
         init?(_ type: PumpEventType) {
             switch type {
             case .alarm: self = .alarm
@@ -262,7 +262,7 @@ enum VirtualPumpControl {
             case .replaceComponent(componentType: .reservoir): self = .replaceReservoir
             case .replaceComponent(componentType: .pump): self = .replacePump
             case .replaceComponent(componentType: .infusionSet): self = .replaceInfusionSet
-            case .timeZoneSync: return nil
+            default: return nil
             }
         }
 
